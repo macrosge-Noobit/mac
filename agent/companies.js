@@ -1,2 +1,23 @@
 // აგენტის მოძებნილი კომპანიები. ახალი ჩანაწერი მხოლოდ ბოლოში ემატება (წესები: agent/INSTRUCTIONS.md).
-export default [];
+export default [
+  { name_ka: 'გორგია', name_en: 'Gorgia', category: 'ვაჭრობა', city: 'ბათუმი', address: 'სოხუმის ქ. 10, 0119', phone: '032 2 960 960',
+    website: 'https://gorgia.ge/', tax_id: '245621288', source: 'https://gorgia.ge/ka/filialebi/',
+    about_ka: 'გორგია ყიდის სამშენებლო მასალებს, ავეჯს, ტექნიკას, განათებასა და სახლის სხვა საქონელს. ფილიალები აქვს თბილისში; მუშაობს ონლაინ მაღაზიაც.',
+    about_en: 'Gorgia sells construction materials, furniture, appliances, lighting and other home goods. It has branches in Tbilisi and an online store.' },
+  { name_ka: 'ბარამბო', name_en: 'Barambo', category: 'კვების პროდუქტები', city: 'ნატახტარი', address: 'ნატახტარი, მცხეთის რაიონი',
+    phone: '+995 32 2 91 91 81', email: 'info@barambo.ge', website: 'https://barambo.ge/', source: 'https://www.barambo.ge/en/contact',
+    about_ka: 'ბარამბო აწარმოებს შოკოლადს, ტკბილეულსა და ნაყინს. კომპანია 2009 წლიდან მუშაობს.',
+    about_en: 'Barambo makes chocolate, sweets and ice cream. The company has been operating since 2009.' },
+  { name_ka: 'სილქნეტი', name_en: 'Silknet', category: 'საინფორმაციო ტექნოლოგიები', phone: '032 2 100 100',
+    website: 'https://silknet.com/', source: 'https://silknet.com/ge/aboutus/contact',
+    about_ka: 'სილქნეტი სატელეკომუნიკაციო კომპანიაა, რომელიც სთავაზობს სახლის ინტერნეტს, ტელევიზიასა და მობილურ კავშირს.',
+    about_en: 'Silknet is a telecommunications company offering home internet, television and mobile services.' },
+  { name_ka: 'ავერსი-ფარმა', name_en: 'Aversi-Pharma', category: 'ჯანდაცვა', city: 'თბილისი', address: 'აღმაშენებლის გამზ. 148',
+    phone: '2-987-860', email: 'info@aversi.ge', website: 'https://www.aversi.ge/', source: 'https://www.aversi.ge/ka/contact',
+    about_ka: 'ავერსი-ფარმა ფარმაცევტული კომპანიაა, რომელიც აფთიაქების ქსელს მართავს. „ავერსი“ 1994 წელს დაარსდა.',
+    about_en: 'Aversi-Pharma is a pharmaceutical company that runs a pharmacy chain. Aversi was founded in 1994.' },
+  { name_ka: 'თეგეტა ჰოლდინგი', name_en: 'Tegeta Holding', category: 'ავტომობილები', city: 'თბილისი', address: 'დ. აღმაშენებლის ხეივანი №129',
+    phone: '+995 32 224 44 44', website: 'https://tegeta.ge/', source: 'https://tegeta.ge/contact',
+    about_ka: 'თეგეტა ჰოლდინგი საავტომობილო სფეროში მომუშავე ქართული კომპანიაა.',
+    about_en: 'Tegeta Holding is a Georgian company working in the automotive sector.' },
+];
