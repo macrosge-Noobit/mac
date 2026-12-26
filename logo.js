@@ -51,20 +51,58 @@ export async function serveLogo(ctx) {
   } });
 }
 
-/** ბრაუზერში სურათი წინასწარ პატარავდება (მაქს. 400px), რომ დიდი ფაილიც აიტვირთოს */
+/**
+ * ბრაუზერში ყოველი სურათი ოპტიმიზდება: 400x400 კვადრატი, ერთფეროვანი (ან გამჭვირვალე) ცარიელი კიდეები იჭრება,
+ * ლოგო მთელ სივრცეს იკავებს. ფოტო (ერთფეროვანი ფონის გარეშე) ცენტრიდან იჭრება კვადრატად.
+ */
 export const resizeScript = html`<script>
-document.querySelector('input[name=logo]').addEventListener('change', async e => {
-  const input = e.target, file = input.files[0];
-  if (!file) return;
-  try {
-    const img = await createImageBitmap(file), k = Math.min(1, 400 / Math.max(img.width, img.height));
-    const c = document.createElement('canvas');
-    c.width = Math.max(1, Math.round(img.width * k)); c.height = Math.max(1, Math.round(img.height * k));
-    c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
-    const blob = await new Promise(r => c.toBlob(r, 'image/webp', 0.9));
-    const dt = new DataTransfer();
-    dt.items.add(new File([blob], 'logo', { type: blob.type }));
-    input.files = dt.files;
-  } catch {}
-});
+(() => {
+  const input = document.querySelector('input[name=logo]');
+  const save = input.form.querySelector('button.btn');
+  const canvas = (w, h) => Object.assign(document.createElement('canvas'), { width: w, height: h });
+
+  async function optimize(file) {
+    const img = await createImageBitmap(file), k = Math.min(1, 1200 / Math.max(img.width, img.height));
+    const w = Math.max(1, Math.round(img.width * k)), h = Math.max(1, Math.round(img.height * k));
+    const src = canvas(w, h), sx = src.getContext('2d', { willReadFrequently: true });
+    sx.drawImage(img, 0, 0, w, h);
+    const px = sx.getImageData(0, 0, w, h).data;
+    const at = (x, y) => px.subarray((y * w + x) * 4, (y * w + x) * 4 + 4);
+    const bg = at(0, 0);
+    const same = p => (bg[3] < 16 ? p[3] < 16 : [0, 1, 2, 3].every(i => Math.abs(p[i] - bg[i]) <= 24));
+    const flat = [at(w - 1, 0), at(0, h - 1), at(w - 1, h - 1)].every(same);
+
+    const out = canvas(400, 400), o = out.getContext('2d');
+    o.imageSmoothingQuality = 'high';
+    let x0 = w, y0 = h, x1 = -1, y1 = -1;
+    if (flat) for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (!same(at(x, y))) {
+      if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y;
+    }
+    if (x1 >= 0) {
+      const cw = x1 - x0 + 1, ch = y1 - y0 + 1, s = 392 / Math.max(cw, ch);
+      if (bg[3] >= 16) { o.fillStyle = 'rgb(' + bg[0] + ',' + bg[1] + ',' + bg[2] + ')'; o.fillRect(0, 0, 400, 400); }
+      o.drawImage(src, x0, y0, cw, ch, (400 - cw * s) / 2, (400 - ch * s) / 2, cw * s, ch * s);
+    } else {
+      const side = Math.min(w, h);
+      o.drawImage(src, (w - side) / 2, (h - side) / 2, side, side, 0, 0, 400, 400);
+    }
+    const encode = type => new Promise(r => out.toBlob(r, type, 0.88));
+    let blob = await encode('image/webp');
+    // ზოგი ბრაუზერი WebP-ს ვერ ქმნის: გაუმჭვირვალე სურათი JPEG-ად ინახება
+    if (blob.type !== 'image/webp' && !(flat && bg[3] < 255)) blob = await encode('image/jpeg');
+    return new File([blob], 'logo', { type: blob.type });
+  }
+
+  input.addEventListener('change', async () => {
+    const file = input.files[0];
+    if (!file) return;
+    save.disabled = true; // დამუშავების დასრულებამდე შენახვა შეჩერებულია
+    try {
+      const dt = new DataTransfer();
+      dt.items.add(await optimize(file));
+      input.files = dt.files;
+    } catch {}
+    save.disabled = false;
+  });
+})();
 </script>`;
