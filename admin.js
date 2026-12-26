@@ -18,7 +18,28 @@ const btn = (ctx, fields, action, label, danger) => html`<form method="post" cla
   ${Object.entries(fields).map(([k, v]) => html`<input type="hidden" name="${k}" value="${v}">`)}
   <button class="${danger ? 'link danger' : 'btn small'}" name="action" value="${action}" ${danger ? html`onclick="return confirm('${ctx.t('a_confirm')}')"` : ''}>${ctx.t(label)}</button></form> `;
 // გადასამოწმებლად: საიდენტიფიკაციო კოდი, აგენტის წყარო და საჯარო რეესტრი
-const check = (ctx, c) => c.source ? html`<p class="muted">${c.tax_id ? html`${ctx.t('tax_id')}: ${c.tax_id} · ` : ''}<a href="${c.source}" target="_blank" rel="noopener noreferrer">${ctx.t('a_source')}</a> · <a href="https://enreg.reestri.gov.ge/" target="_blank" rel="noopener noreferrer">${ctx.t('a_registry')}</a></p>` : '';
+// ნიას ავატარი ბაზაში ინახება (საჯარო კოდში არ არის) და მხოლოდ ადმინს უჩანს
+const ICON_RE = /^data:image\/(webp|jpeg|png);base64,[A-Za-z0-9+\/]+=*$/;
+const badge = ctx => html`<span class="nia">${ctx.settings.nia_icon ? html`<img src="${ctx.settings.nia_icon}" alt="" width="64" height="64">` : ''}ნია</span> · `;
+// სურათი ბრაუზერში მცირდება 192×192-მდე, მთლიანად (მოჭრის გარეშე)
+const iconScript = html`<script>
+(() => {
+  const file = document.querySelector('#nia-file'), form = file.form, out = form.elements.nia_icon, save = form.querySelector('button');
+  file.addEventListener('change', async () => {
+    out.value = ''; save.disabled = true;
+    if (!file.files[0]) return;
+    try {
+      const img = await createImageBitmap(file.files[0]), k = 192 / Math.max(img.width, img.height);
+      const c = Object.assign(document.createElement('canvas'), { width: 192, height: 192 }), x = c.getContext('2d');
+      x.imageSmoothingQuality = 'high';
+      x.drawImage(img, (192 - img.width * k) / 2, (192 - img.height * k) / 2, img.width * k, img.height * k);
+      out.value = c.toDataURL('image/webp', 0.85);
+      save.disabled = false;
+    } catch { alert(file.dataset.bad); }
+  });
+})();
+</script>`;
+const check = (ctx, c) => c.source ? html`<p class="muted">${badge(ctx)}${c.tax_id ? html`${ctx.t('tax_id')}: ${c.tax_id} · ` : ''}<a href="${c.source}" target="_blank" rel="noopener noreferrer">${ctx.t('a_source')}</a> · <a href="https://enreg.reestri.gov.ge/" target="_blank" rel="noopener noreferrer">${ctx.t('a_registry')}</a></p>` : '';
 const back = ctx => redirect(ctx, ctx.url.pathname + ctx.url.search);
 
 async function setStatus(db, id, action) {
@@ -147,6 +168,13 @@ async function users(ctx) {
 
 async function settings(ctx) {
   const { db, t, form } = ctx;
+  if (form?.has('nia_icon')) {
+    const icon = String(form.get('nia_icon'));
+    if (form.get('action') === 'remove') await db.prepare("DELETE FROM settings WHERE k='nia_icon'").run();
+    else if (icon.length <= 150000 && ICON_RE.test(icon))
+      await db.prepare("INSERT INTO settings (k, v) VALUES ('nia_icon', ?) ON CONFLICT(k) DO UPDATE SET v=excluded.v").bind(icon).run();
+    return redirect(ctx, '/admin/settings?saved=1');
+  }
   if (form) {
     await db.batch(SETTING_KEYS.map(k => {
       let v = (form.get(k) ?? '').trim().slice(0, 500);
@@ -159,7 +187,15 @@ async function settings(ctx) {
     ${ctx.url.searchParams.get('saved') ? html`<p class="notice">${t('a_saved')}</p>` : ''}
     <p class="muted">${t('a_blank')}</p>
     ${SETTING_KEYS.map(k => html`<label>${t(`s_${k}`)}<input name="${k}" value="${ctx.settings[k]}" maxlength="500" ${k.startsWith('price_') ? html`inputmode="numeric"` : ''}></label>`)}
-    <button class="btn">${t('save')}</button></form>`);
+    <button class="btn">${t('save')}</button></form>
+    <form method="post" class="panel">
+    <div class="row"><span class="nia">${ctx.settings.nia_icon ? html`<img src="${ctx.settings.nia_icon}" alt="" width="64" height="64">` : ''}ნია</span></div>
+    <label>${t('a_nia_icon')}<input type="file" id="nia-file" accept="image/png,image/jpeg,image/webp" data-bad="${t('logo_bad')}"></label>
+    <input type="hidden" name="nia_icon">
+    <button class="btn" disabled>${t('save')}</button></form>
+    ${ctx.settings.nia_icon ? html`<form method="post" class="panel"><input type="hidden" name="nia_icon" value="">
+      <button class="link danger" name="action" value="remove">${t('delete')}</button></form>` : ''}
+    ${iconScript}`);
 }
 
 const guard = fn => ctx => ctx.user?.is_admin ? fn(ctx) : notFound(ctx);
