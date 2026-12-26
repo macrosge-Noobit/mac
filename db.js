@@ -19,10 +19,12 @@ export function migrate(db) {
         name_ka TEXT NOT NULL, name_en TEXT, tax_id TEXT, city TEXT, address TEXT, phone TEXT, email TEXT, website TEXT,
         about_ka TEXT, about_en TEXT, search_text TEXT, status TEXT NOT NULL DEFAULT 'pending',
         plan TEXT NOT NULL DEFAULT 'free', plan_until TEXT, plan_request TEXT)`,
+      `CREATE TABLE IF NOT EXISTS settings (k TEXT PRIMARY KEY, v TEXT NOT NULL)`,
       `CREATE INDEX IF NOT EXISTS idx_c_list ON companies (status, category_id)`,
     ].map(s => db.prepare(s)));
     // ფიქსირებული id: პარალელური გაშვებისას კატეგორიები არ გაორმაგდება
-    await db.batch(CATS.map((c, i) =>
+    // მხოლოდ ცარიელ ბაზაში: ადმინის მიერ წაშლილი კატეგორია აღარ დაბრუნდეს
+    if (!await db.prepare('SELECT 1 FROM categories LIMIT 1').first()) await db.batch(CATS.map((c, i) =>
       db.prepare('INSERT OR IGNORE INTO categories (id, name_ka, name_en) VALUES (?, ?, ?)').bind(i + 1, ...c)));
   })().catch(e => { ready = undefined; throw e; });
   return ready;

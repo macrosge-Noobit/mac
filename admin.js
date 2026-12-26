@@ -1,0 +1,156 @@
+// ადმინისტრაციული პანელი
+import { html } from './html.js';
+import { page, redirect, notFound, all, loc, activePlan } from './views.js';
+
+const TABS = [['/admin', 'a_overview'], ['/admin/companies', 'companies'], ['/admin/categories', 'categories'], ['/admin/users', 'a_users'], ['/admin/settings', 'a_settings']];
+const STATUSES = ['pending', 'approved', 'rejected'];
+const PLANS = ['free', 'standard', 'premium'];
+export const SETTING_KEYS = ['tagline_ka', 'tagline_en', 'banner_ka', 'banner_en', 'payment_ka', 'payment_en', 'price_standard', 'price_premium'];
+
+function view(ctx, body) {
+  const { t, url } = ctx;
+  return page(ctx, t('admin'), html`<h1>${t('admin')}</h1>
+    <div class="tabs">${TABS.map(([href, key]) => html`<a href="${href}" class="${url.pathname === href ? 'on' : ''}">${t(key)}</a>`)}</div>
+    ${body}`);
+}
+const btn = (ctx, fields, action, label, danger) => html`<form method="post" class="inline">
+  ${Object.entries(fields).map(([k, v]) => html`<input type="hidden" name="${k}" value="${v}">`)}
+  <button class="${danger ? 'link danger' : 'btn small'}" name="action" value="${action}" ${danger ? html`onclick="return confirm('${ctx.t('a_confirm')}')"` : ''}>${ctx.t(label)}</button></form> `;
+const back = ctx => redirect(ctx, ctx.url.pathname + ctx.url.search);
+
+async function setStatus(db, id, action) {
+  if (action === 'approve' || action === 'reject')
+    await db.prepare('UPDATE companies SET status=? WHERE id=?').bind(action === 'approve' ? 'approved' : 'rejected', id).run();
+}
+
+async function overview(ctx) {
+  const { db, t, form } = ctx;
+  if (form) {
+    const id = Number(form.get('id')) || 0, action = form.get('action');
+    await setStatus(db, id, action);
+    if (action === 'activate') {
+      const c = await db.prepare('SELECT * FROM companies WHERE id=?').bind(id).first();
+      if (c?.plan_request) {
+        const from = activePlan(c) === c.plan_request ? c.plan_until : ctx.today;
+        await db.prepare("UPDATE companies SET plan=plan_request, plan_until=date(?, '+1 month'), plan_request=NULL WHERE id=?").bind(from, id).run();
+      }
+    }
+    if (action === 'dismiss') await db.prepare('UPDATE companies SET plan_request=NULL WHERE id=?').bind(id).run();
+    return back(ctx);
+  }
+  const n = await db.prepare(`SELECT (SELECT COUNT(*) FROM companies) companies, (SELECT COUNT(*) FROM companies WHERE status='pending') pending,
+    (SELECT COUNT(*) FROM users) users, (SELECT COUNT(*) FROM companies WHERE plan<>'free' AND plan_until>=?) paid`).bind(ctx.today).first();
+  const queue = await all(db.prepare("SELECT * FROM companies WHERE status='pending' ORDER BY id LIMIT 100"));
+  const reqs = await all(db.prepare('SELECT * FROM companies WHERE plan_request IS NOT NULL ORDER BY id LIMIT 100'));
+  return view(ctx, html`
+    <div class="stats">${[['companies', n.companies], ['queue', n.pending], ['a_paid', n.paid], ['a_users', n.users]]
+      .map(([k, v]) => html`<div class="panel"><p class="price">${v}</p><p class="muted">${t(k)}</p></div>`)}</div>
+    <h2>${t('queue')} (${n.pending})</h2>
+    ${queue.length ? '' : html`<p class="muted">${t('empty')}</p>`}
+    ${queue.map(c => html`<div class="panel row"><a href="/company?id=${c.id}">${c.name_ka}</a><div>${btn(ctx, { id: c.id }, 'approve', 'approve')}${btn(ctx, { id: c.id }, 'reject', 'reject')}</div></div>`)}
+    <h2>${t('requests')} (${reqs.length})</h2>
+    ${reqs.length ? '' : html`<p class="muted">${t('empty')}</p>`}
+    ${reqs.map(c => html`<div class="panel row"><span>${c.name_ka} — ${t(`plan_${c.plan_request}`)}</span><div>${btn(ctx, { id: c.id }, 'activate', 'activate')}${btn(ctx, { id: c.id }, 'dismiss', 'reject', true)}</div></div>`)}`);
+}
+
+async function companies(ctx) {
+  const { db, t, form, url } = ctx;
+  if (form) {
+    const id = Number(form.get('id')) || 0, action = form.get('action');
+    await setStatus(db, id, action);
+    if (action === 'delete') await db.prepare('DELETE FROM companies WHERE id=?').bind(id).run();
+    if (action === 'plan') {
+      const plan = form.get('plan'), until = form.get('until') ?? '';
+      if (plan === 'free') await db.prepare("UPDATE companies SET plan='free', plan_until=NULL WHERE id=?").bind(id).run();
+      else if (PLANS.includes(plan) && /^\d{4}-\d{2}-\d{2}$/.test(until))
+        await db.prepare('UPDATE companies SET plan=?, plan_until=?, plan_request=NULL WHERE id=?').bind(plan, until, id).run();
+    }
+    return back(ctx);
+  }
+  const s = (url.searchParams.get('q') ?? '').trim().toLowerCase().slice(0, 100);
+  const status = url.searchParams.get('status');
+  const where = ['1=1'], p = [];
+  if (s) { where.push('instr(search_text, ?) > 0'); p.push(s); }
+  if (STATUSES.includes(status)) { where.push('status=?'); p.push(status); }
+  const w = where.join(' AND '), per = 25;
+  const { n } = await db.prepare(`SELECT COUNT(*) n FROM companies WHERE ${w}`).bind(...p).first();
+  const pages = Math.max(1, Math.ceil(n / per));
+  const cur = Math.min(pages, Math.max(1, parseInt(url.searchParams.get('page'), 10) || 1));
+  const rows = await all(db.prepare(`SELECT co.*, u.email owner FROM companies co LEFT JOIN users u ON u.id=co.user_id WHERE ${w} ORDER BY co.id DESC LIMIT ${per} OFFSET ${(cur - 1) * per}`).bind(...p));
+  const link = k => { const u = new URL(url); u.searchParams.set('page', k); return u.pathname + u.search; };
+  return view(ctx, html`
+    <p><a class="btn" href="/edit">${t('add_company')}</a></p>
+    <form class="search" method="get"><input name="q" value="${url.searchParams.get('q')}" placeholder="${t('search_ph')}">
+      <select name="status"><option value="">${t('a_all_statuses')}</option>${STATUSES.map(x => html`<option value="${x}" ${status === x ? 'selected' : ''}>${t(`status_${x}`)}</option>`)}</select>
+      <button class="btn">${t('search')}</button></form>
+    <p class="muted">${t('found')}: ${n}</p>
+    ${rows.map(c => html`<div class="panel">
+      <div class="row"><div><h3><a href="/company?id=${c.id}">${c.name_ka}</a></h3>
+        <p class="muted">${t(`status_${c.status}`)} · ${t(`plan_${activePlan(c)}`)} · ${c.city} · ${c.owner}</p></div>
+        <div><a href="/edit?id=${c.id}">${t('edit')}</a> ${c.status !== 'approved' ? btn(ctx, { id: c.id }, 'approve', 'approve') : ''}${c.status !== 'rejected' ? btn(ctx, { id: c.id }, 'reject', 'reject') : ''}${btn(ctx, { id: c.id }, 'delete', 'delete', true)}</div></div>
+      <form method="post" class="inline"><input type="hidden" name="id" value="${c.id}">
+        <select name="plan">${PLANS.map(x => html`<option value="${x}" ${c.plan === x ? 'selected' : ''}>${t(`plan_${x}`)}</option>`)}</select>
+        <input type="date" name="until" value="${c.plan_until}" aria-label="${t('valid_until')}">
+        <button class="btn small" name="action" value="plan">${t('a_set_plan')}</button></form>
+    </div>`)}
+    ${pages > 1 ? html`<p class="pager">${cur > 1 ? html`<a href="${link(cur - 1)}">← ${t('prev')}</a>` : ''}<span>${cur} / ${pages}</span>${cur < pages ? html`<a href="${link(cur + 1)}">${t('next')} →</a>` : ''}</p>` : ''}`);
+}
+
+async function categories(ctx) {
+  const { db, t, form } = ctx;
+  if (form) {
+    const id = Number(form.get('id')) || 0, action = form.get('action');
+    const ka = (form.get('name_ka') ?? '').trim().slice(0, 100), en = (form.get('name_en') ?? '').trim().slice(0, 100);
+    if (action === 'add' && ka) await db.prepare('INSERT INTO categories (name_ka, name_en) VALUES (?, ?)').bind(ka, en || ka).run();
+    if (action === 'save' && ka) await db.prepare('UPDATE categories SET name_ka=?, name_en=? WHERE id=?').bind(ka, en || ka, id).run();
+    // იშლება მხოლოდ ცარიელი კატეგორია და არა ბოლო
+    if (action === 'delete') await db.prepare(`DELETE FROM categories WHERE id=?1 AND NOT EXISTS (SELECT 1 FROM companies WHERE category_id=?1)
+      AND (SELECT COUNT(*) FROM categories)>1`).bind(id).run();
+    return back(ctx);
+  }
+  const rows = await all(db.prepare('SELECT c.*, (SELECT COUNT(*) FROM companies co WHERE co.category_id=c.id) n FROM categories c ORDER BY c.id'));
+  const inputs = c => html`<input name="name_ka" value="${c.name_ka}" placeholder="${t('name_ka')}" maxlength="100" required>
+    <input name="name_en" value="${c.name_en}" placeholder="${t('name_en')}" maxlength="100">`;
+  return view(ctx, html`
+    <form method="post" class="panel inline wide">${inputs({})}<button class="btn" name="action" value="add">${t('a_add')}</button></form>
+    ${rows.map(c => html`<div class="panel row">
+      <form method="post" class="inline"><input type="hidden" name="id" value="${c.id}">${inputs(c)}<button class="btn small" name="action" value="save">${t('save')}</button></form>
+      <div><span class="muted">${c.n}</span> ${c.n ? '' : btn(ctx, { id: c.id }, 'delete', 'delete', true)}</div></div>`)}`);
+}
+
+async function users(ctx) {
+  const { db, t, form, user } = ctx;
+  if (form) {
+    const id = Number(form.get('id')) || 0;
+    // ადმინის ანგარიში აქედან არ იშლება
+    if (form.get('action') === 'delete' && id !== user.id && await db.prepare('SELECT id FROM users WHERE id=? AND is_admin=0').bind(id).first())
+      await db.batch(['DELETE FROM sessions WHERE user_id=?', 'DELETE FROM companies WHERE user_id=?', 'DELETE FROM users WHERE id=?'].map(q => db.prepare(q).bind(id)));
+    return back(ctx);
+  }
+  const rows = await all(db.prepare('SELECT u.id, u.email, u.is_admin, (SELECT COUNT(*) FROM companies c WHERE c.user_id=u.id) n FROM users u ORDER BY u.id DESC LIMIT 200'));
+  return view(ctx, rows.map(u => html`<div class="panel row"><span>${u.email}${u.is_admin ? ' (admin)' : ''}</span>
+    <div><span class="muted">${t('companies')}: ${u.n}</span> ${u.is_admin ? '' : btn(ctx, { id: u.id }, 'delete', 'delete', true)}</div></div>`));
+}
+
+async function settings(ctx) {
+  const { db, t, form } = ctx;
+  if (form) {
+    await db.batch(SETTING_KEYS.map(k => {
+      let v = (form.get(k) ?? '').trim().slice(0, 500);
+      if (k.startsWith('price_') && !/^\d{1,6}$/.test(v)) v = '';
+      return db.prepare('INSERT INTO settings (k, v) VALUES (?, ?) ON CONFLICT(k) DO UPDATE SET v=excluded.v').bind(k, v);
+    }));
+    return redirect(ctx, '/admin/settings?saved=1');
+  }
+  return view(ctx, html`<form method="post" class="panel">
+    ${ctx.url.searchParams.get('saved') ? html`<p class="notice">${t('a_saved')}</p>` : ''}
+    <p class="muted">${t('a_blank')}</p>
+    ${SETTING_KEYS.map(k => html`<label>${t(`s_${k}`)}<input name="${k}" value="${ctx.settings[k]}" maxlength="500" ${k.startsWith('price_') ? html`inputmode="numeric"` : ''}></label>`)}
+    <button class="btn">${t('save')}</button></form>`);
+}
+
+const guard = fn => ctx => ctx.user?.is_admin ? fn(ctx) : notFound(ctx);
+export default {
+  '/admin': guard(overview), '/admin/companies': guard(companies), '/admin/categories': guard(categories),
+  '/admin/users': guard(users), '/admin/settings': guard(settings),
+};

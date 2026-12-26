@@ -5,6 +5,17 @@ export const today = () => new Date(Date.now() + 4 * 3600e3).toISOString().slice
 export const activePlan = c => (c.plan !== 'free' && c.plan_until >= today()) ? c.plan : 'free';
 export const loc = (ctx, row, f) => row[`${f}_${ctx.lang}`] || row[`${f}_ka`] || '';
 
+export function page(ctx, title, body, status = 200) {
+  return new Response(String(layout(ctx, title, body)), { status, headers: ctx.headers });
+}
+export function redirect(ctx, to) {
+  const h = new Headers(ctx.headers);
+  h.set('location', to);
+  return new Response(null, { status: 303, headers: h });
+}
+export const notFound = ctx => page(ctx, '', html`<p>${ctx.t('nothing')}</p>`, 404);
+export const all = async st => (await st.all()).results;
+
 export function layout(ctx, title, body) {
   const { t, lang, user, url } = ctx;
   const other = new URL(url);
@@ -28,7 +39,7 @@ export function layout(ctx, title, body) {
     <a class="lang" href="${other.pathname + other.search}">${lang === 'ka' ? 'EN' : 'ქარ'}</a>
   </nav>
 </div></header>
-<main class="wrap">${body}</main>
+<main class="wrap">${ctx.settings[`banner_${lang}`] ? html`<p class="notice">${ctx.settings[`banner_${lang}`]}</p>` : ''}${body}</main>
 <footer><div class="wrap">© ${today().slice(0, 4)} ${config.siteName}</div></footer>
 </body></html>`;
 }

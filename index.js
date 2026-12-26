@@ -4,24 +4,15 @@ import css from './css.js';
 import { html } from './html.js';
 import { migrate } from './db.js';
 import { hashPassword, verifyPassword, safeEqual, randomHex, tokenHash } from './auth.js';
-import { layout, searchForm, card, loc, activePlan, today } from './views.js';
+import { page, redirect, notFound, all, searchForm, card, loc, activePlan, today } from './views.js';
+import adminRoutes from './admin.js';
 
 const cookies = req => Object.fromEntries((req.headers.get('cookie') ?? '').split(/;\s*/).filter(Boolean).map(p => p.split('=')));
 const cookie = (ctx, name, value, age) =>
   `${name}=${value}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${age}${ctx.url.protocol === 'https:' ? '; Secure' : ''}`;
 
-function page(ctx, title, body, status = 200) {
-  return new Response(String(layout(ctx, title, body)), { status, headers: ctx.headers });
-}
-function redirect(ctx, to) {
-  const h = new Headers(ctx.headers);
-  h.set('location', to);
-  return new Response(null, { status: 303, headers: h });
-}
-const notFound = ctx => page(ctx, '', html`<p>${ctx.t('nothing')}</p>`, 404);
 const notice = msg => msg ? html`<p class="notice">${msg}</p>` : '';
 
-const all = async st => (await st.all()).results;
 const allCats = db => all(db.prepare('SELECT * FROM categories ORDER BY id'));
 const allCities = async db =>
   (await all(db.prepare("SELECT DISTINCT city FROM companies WHERE status='approved' AND city<>'' ORDER BY city"))).map(r => r.city);
@@ -227,42 +218,16 @@ async function my(ctx) {
       <form method="post" class="inline"><input type="hidden" name="id" value="${c.id}">
         <select name="plan"><option value="standard">${t('plan_standard')}</option><option value="premium">${t('plan_premium')}</option></select>
         <button class="btn small">${t('choose')}</button><a href="/edit?id=${c.id}">${t('edit')}</a></form></div>`; })}
-    <p class="muted">${config.paymentInfo[lang]}</p>`);
+    <p class="muted">${ctx.settings[`payment_${lang}`] || config.paymentInfo[lang]}</p>`);
 }
 
 function packages(ctx) {
   const { t, lang, user } = ctx;
   return page(ctx, t('packages'), html`<h1>${t('packages')}</h1>
-    <div class="grid">${Object.entries(config.plans).map(([k, price]) => html`<div class="panel ${k}">
+    <div class="grid">${Object.entries(config.plans).map(([k, def]) => [k, ctx.settings[`price_${k}`] || def]).map(([k, price]) => html`<div class="panel ${k}">
       <h2>${t(`plan_${k}`)}</h2><p class="price">${price} <small>${t('per_month')}</small></p><p>${t(`f_${k}`)}</p></div>`)}</div>
-    <p>${config.paymentInfo[lang]}</p>
+    <p>${ctx.settings[`payment_${lang}`] || config.paymentInfo[lang]}</p>
     <p><a class="btn" href="${user ? '/my' : '/register'}">${t('choose')}</a></p>`);
-}
-
-async function admin(ctx) {
-  const { db, t, user, form } = ctx;
-  if (!user?.is_admin) return notFound(ctx);
-  if (form) {
-    const id = Number(form.get('id')) || 0, action = form.get('action');
-    if (action === 'approve' || action === 'reject')
-      await db.prepare('UPDATE companies SET status=? WHERE id=?').bind(action === 'approve' ? 'approved' : 'rejected', id).run();
-    if (action === 'activate') {
-      const c = await db.prepare('SELECT * FROM companies WHERE id=?').bind(id).first();
-      if (c?.plan_request) {
-        const from = activePlan(c) === c.plan_request ? c.plan_until : today();
-        await db.prepare("UPDATE companies SET plan=plan_request, plan_until=date(?, '+1 month'), plan_request=NULL WHERE id=?").bind(from, id).run();
-      }
-    }
-    return redirect(ctx, '/admin');
-  }
-  const queue = await all(db.prepare("SELECT * FROM companies WHERE status='pending' ORDER BY id"));
-  const reqs = await all(db.prepare('SELECT * FROM companies WHERE plan_request IS NOT NULL ORDER BY id'));
-  const act = (id, action, label) => html`<form method="post" class="inline"><input type="hidden" name="id" value="${id}"><button class="btn small" name="action" value="${action}">${t(label)}</button></form> `;
-  return page(ctx, t('admin'), html`
-    <h2>${t('queue')} (${queue.length})</h2>
-    ${queue.map(c => html`<div class="panel row"><a href="/company?id=${c.id}">${c.name_ka}</a><div>${act(c.id, 'approve', 'approve')}${act(c.id, 'reject', 'reject')}</div></div>`)}
-    <h2>${t('requests')} (${reqs.length})</h2>
-    ${reqs.map(c => html`<div class="panel row"><span>${c.name_ka} — ${t(`plan_${c.plan_request}`)}</span><div>${act(c.id, 'activate', 'activate')}</div></div>`)}`);
 }
 
 /** პირველი ადმინი: მუშაობს მხოლოდ SETUP_KEY ცვლადით და სანამ ადმინი არ არსებობს */
@@ -288,7 +253,7 @@ async function setup(ctx) {
     <button class="btn">OK</button></form>`);
 }
 
-const ROUTES = { '/': home, '/search': search, '/company': company, '/register': register, '/login': login, '/logout': logout, '/edit': edit, '/my': my, '/packages': packages, '/admin': admin, '/setup': setup };
+const ROUTES = { '/': home, '/search': search, '/company': company, '/register': register, '/login': login, '/logout': logout, '/edit': edit, '/my': my, '/packages': packages, '/setup': setup, ...adminRoutes };
 
 export default {
   async fetch(req, env) {
@@ -304,7 +269,9 @@ export default {
       const jar = cookies(req);
       const asked = url.searchParams.get('lang');
       const lang = ['ka', 'en'].includes(asked) ? asked : (jar.lang === 'en' ? 'en' : 'ka');
-      const ctx = { req, env, url, headers, lang, db: env.DB, token: jar.sid, form: null, t: k => T[lang][k] ?? k };
+      const ctx = { req, env, url, headers, lang, db: env.DB, token: jar.sid, form: null, t: k => T[lang][k] ?? k, today: today() };
+      ctx.settings = Object.fromEntries((await all(env.DB.prepare('SELECT k, v FROM settings'))).map(r => [r.k, r.v]));
+      if (ctx.settings[`tagline_${lang}`]) ctx.t = k => k === 'tagline' ? ctx.settings[`tagline_${lang}`] : T[lang][k] ?? k;
       if (asked === lang) headers.append('set-cookie', cookie(ctx, 'lang', lang, 31536000));
       ctx.user = jar.sid ? await env.DB.prepare('SELECT u.id, u.is_admin FROM sessions s JOIN users u ON u.id=s.user_id WHERE s.token=? AND s.expires>?')
         .bind(await tokenHash(jar.sid), Date.now()).first() : null;
