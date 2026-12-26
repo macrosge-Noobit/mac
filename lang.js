@@ -81,7 +81,8 @@ export default {
         "s_price_premium": "პრემიუმის ფასი (₾ / თვე)",
         "logo": "ლოგო (PNG, JPG ან WebP)",
         "logo_remove": "ლოგოს წაშლა",
-        "logo_bad": "ლოგო ვერ აიტვირთა: საჭიროა PNG, JPG ან WebP, მაქს. 500 KB."
+        "logo_bad": "ლოგო ვერ აიტვირთა: საჭიროა PNG, JPG ან WebP, მაქს. 500 KB.",
+        "a_add_sub": "+ ქვეკატეგორია"
     },
     "en": {
         "tagline": "Find Georgian companies in one place",
@@ -165,6 +166,7 @@ export default {
         "s_price_premium": "Premium price (GEL / month)",
         "logo": "Logo (PNG, JPG or WebP)",
         "logo_remove": "Remove logo",
-        "logo_bad": "Logo not uploaded: use PNG, JPG or WebP, up to 500 KB."
+        "logo_bad": "Logo not uploaded: use PNG, JPG or WebP, up to 500 KB.",
+        "a_add_sub": "+ Subcategory"
     }
 };

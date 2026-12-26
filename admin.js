@@ -1,7 +1,7 @@
 // ადმინისტრაციული პანელი
 import { html } from './html.js';
 import { logoImg, removeLogo } from './logo.js';
-import { page, redirect, notFound, all, loc, activePlan } from './views.js';
+import { page, redirect, notFound, all, loc, activePlan, tree } from './views.js';
 
 const TABS = [['/admin', 'a_overview'], ['/admin/companies', 'companies'], ['/admin/categories', 'categories'], ['/admin/users', 'a_users'], ['/admin/settings', 'a_settings']];
 const STATUSES = ['pending', 'approved', 'rejected'];
@@ -102,21 +102,31 @@ async function categories(ctx) {
   if (form) {
     const id = Number(form.get('id')) || 0, action = form.get('action');
     const ka = (form.get('name_ka') ?? '').trim().slice(0, 100), en = (form.get('name_en') ?? '').trim().slice(0, 100);
-    if (action === 'add' && ka) await db.prepare('INSERT INTO categories (name_ka, name_en) VALUES (?, ?)').bind(ka, en || ka).run();
+    const parent = Number(form.get('parent_id')) || null;
+    // ქვეკატეგორია ემატება მხოლოდ მთავარ კატეგორიას (ერთი დონე)
+    if (action === 'add' && ka && (!parent || await db.prepare('SELECT id FROM categories WHERE id=? AND parent_id IS NULL').bind(parent).first()))
+      await db.prepare('INSERT INTO categories (name_ka, name_en, parent_id) VALUES (?, ?, ?)').bind(ka, en || ka, parent).run();
     if (action === 'save' && ka) await db.prepare('UPDATE categories SET name_ka=?, name_en=? WHERE id=?').bind(ka, en || ka, id).run();
-    // იშლება მხოლოდ ცარიელი კატეგორია და არა ბოლო
+    // იშლება მხოლოდ ცარიელი კატეგორია (კომპანიებისა და ქვეკატეგორიების გარეშე) და არა ბოლო მთავარი
     if (action === 'delete') await db.prepare(`DELETE FROM categories WHERE id=?1 AND NOT EXISTS (SELECT 1 FROM companies WHERE category_id=?1)
-      AND (SELECT COUNT(*) FROM categories)>1`).bind(id).run();
+      AND NOT EXISTS (SELECT 1 FROM categories WHERE parent_id=?1)
+      AND (parent_id IS NOT NULL OR (SELECT COUNT(*) FROM categories WHERE parent_id IS NULL)>1)`).bind(id).run();
     return back(ctx);
   }
   const rows = await all(db.prepare('SELECT c.*, (SELECT COUNT(*) FROM companies co WHERE co.category_id=c.id) n FROM categories c ORDER BY c.id'));
   const inputs = c => html`<input name="name_ka" value="${c.name_ka}" placeholder="${t('name_ka')}" maxlength="100" required>
     <input name="name_en" value="${c.name_en}" placeholder="${t('name_en')}" maxlength="100">`;
+  const line = (c, deletable) => html`<div class="row">
+    <form method="post" class="inline"><input type="hidden" name="id" value="${c.id}">${inputs(c)}<button class="btn small" name="action" value="save">${t('save')}</button></form>
+    <div><span class="muted">${c.n}</span> ${deletable ? btn(ctx, { id: c.id }, 'delete', 'delete', true) : ''}</div></div>`;
   return view(ctx, html`
     <form method="post" class="panel inline wide">${inputs({})}<button class="btn" name="action" value="add">${t('a_add')}</button></form>
-    ${rows.map(c => html`<div class="panel row">
-      <form method="post" class="inline"><input type="hidden" name="id" value="${c.id}">${inputs(c)}<button class="btn small" name="action" value="save">${t('save')}</button></form>
-      <div><span class="muted">${c.n}</span> ${c.n ? '' : btn(ctx, { id: c.id }, 'delete', 'delete', true)}</div></div>`)}`);
+    ${tree(rows).map(c => html`<div class="panel group">
+      ${line(c, !c.n && !c.subs.length)}
+      <div class="subrows">${c.subs.map(s => line(s, !s.n))}
+        <form method="post" class="inline"><input type="hidden" name="parent_id" value="${c.id}">${inputs({})}
+          <button class="btn small" name="action" value="add">${t('a_add_sub')}</button></form></div>
+    </div>`)}`);
 }
 
 async function users(ctx) {

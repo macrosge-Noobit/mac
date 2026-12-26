@@ -17,6 +17,13 @@ export function redirect(ctx, to) {
 export const notFound = ctx => page(ctx, '', html`<p>${ctx.t('nothing')}</p>`, 404);
 export const all = async st => (await st.all()).results;
 
+/** მთავარი კატეგორიები თავისი ქვეკატეგორიებით */
+export const tree = cats => cats.filter(c => !c.parent_id).map(c => ({ ...c, subs: cats.filter(s => s.parent_id === c.id) }));
+export function catOptions(ctx, cats, selected) {
+  const opt = (c, prefix) => html`<option value="${c.id}" ${String(selected) === String(c.id) ? 'selected' : ''}>${prefix}${loc(ctx, c, 'name')}</option>`;
+  return tree(cats).map(c => [opt(c, ''), c.subs.map(s => opt(s, '\u00a0\u00a0\u00a0— '))]);
+}
+
 export function layout(ctx, title, body) {
   const { t, lang, user, url } = ctx;
   const other = new URL(url);
@@ -26,7 +33,7 @@ export function layout(ctx, title, body) {
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${title ? `${title} — ` : ''}${config.siteName}</title>
 <meta name="description" content="${t('tagline')}">
-<link rel="stylesheet" href="/assets/style.css?v=4">
+<link rel="stylesheet" href="/assets/style.css?v=5">
 </head><body>
 <header><div class="wrap bar">
   <a class="logo" href="/">macros<span>.ge</span></a>
@@ -50,7 +57,7 @@ export function searchForm(ctx, cats, cities) {
   return html`<form class="search" action="/search" method="get">
   <input name="q" value="${q.get('q') ?? ''}" placeholder="${t('search_ph')}" aria-label="${t('search')}">
   <select name="cat" aria-label="${t('category')}"><option value="">${t('all_categories')}</option>
-    ${cats.map(c => html`<option value="${c.id}" ${q.get('cat') == c.id ? 'selected' : ''}>${loc(ctx, c, 'name')}</option>`)}
+    ${catOptions(ctx, cats, q.get('cat'))}
   </select>
   <select name="city" aria-label="${t('city')}"><option value="">${t('all_cities')}</option>
     ${cities.map(c => html`<option ${q.get('city') === c ? 'selected' : ''}>${c}</option>`)}

@@ -4,7 +4,7 @@ import css from './css.js';
 import { html } from './html.js';
 import { migrate } from './db.js';
 import { hashPassword, verifyPassword, safeEqual, randomHex, tokenHash } from './auth.js';
-import { page, redirect, notFound, all, searchForm, card, loc, activePlan, today } from './views.js';
+import { page, redirect, notFound, all, searchForm, card, loc, activePlan, today, tree, catOptions } from './views.js';
 import adminRoutes from './admin.js';
 import { readLogo, saveLogo, removeLogo, logoImg, serveLogo, resizeScript } from './logo.js';
 
@@ -50,7 +50,10 @@ async function home(ctx) {
     <section class="hero"><h1>${t('tagline')}</h1>${searchForm(ctx, cats, await allCities(db))}</section>
     ${featured.length ? html`<h2>${t('featured')}</h2><div class="grid">${featured.map(c => card(ctx, c))}</div>` : ''}
     <h2>${t('categories')}</h2>
-    <div class="cats">${cats.map(c => html`<a href="/search?cat=${c.id}"><span>${loc(ctx, c, 'name')}</span><b>${c.n}</b></a>`)}</div>
+    <div class="cats">${tree(cats).map(c => html`<div class="cat">
+      <a class="top" href="/search?cat=${c.id}"><span>${loc(ctx, c, 'name')}</span><b>${c.subs.reduce((n, s) => n + s.n, c.n)}</b></a>
+      ${c.subs.length ? html`<div class="subs">${c.subs.map(s => html`<a href="/search?cat=${s.id}">${loc(ctx, s, 'name')} <b>${s.n}</b></a>`)}</div>` : ''}
+    </div>`)}</div>
     ${latest.length ? html`<h2>${t('latest')}</h2><div class="grid">${latest.map(c => card(ctx, c))}</div>` : ''}`);
 }
 
@@ -60,7 +63,11 @@ async function search(ctx) {
   // instr: D1-ში LIKE-ის შაბლონს სიგრძის მკაცრი ზღვარი აქვს
   const s = (q.get('q') ?? '').trim().toLowerCase().slice(0, 100);
   if (s) { where.push('instr(search_text, ?) > 0'); p.push(s); }
-  if (/^\d+$/.test(q.get('cat') ?? '')) { where.push('category_id=?'); p.push(Number(q.get('cat'))); }
+  if (/^\d+$/.test(q.get('cat') ?? '')) {
+    // მთავარი კატეგორია მოიცავს თავის ქვეკატეგორიებსაც
+    where.push('category_id IN (SELECT id FROM categories WHERE id=? OR parent_id=?)');
+    p.push(Number(q.get('cat')), Number(q.get('cat')));
+  }
   if (q.get('city')) { where.push('city=?'); p.push(q.get('city')); }
   const w = where.join(' AND '), per = 20;
   const { n } = await db.prepare(`SELECT COUNT(*) n FROM companies WHERE ${w}`).bind(...p).first();
@@ -83,15 +90,15 @@ async function search(ctx) {
 
 async function company(ctx) {
   const { db, t, user } = ctx;
-  const c = await db.prepare(`SELECT co.*, c.name_ka cat_ka, c.name_en cat_en FROM companies co
-    JOIN categories c ON c.id=co.category_id WHERE co.id=?`).bind(Number(ctx.url.searchParams.get('id')) || 0).first();
+  const c = await db.prepare(`SELECT co.*, c.name_ka cat_ka, c.name_en cat_en, p.id top_id, p.name_ka top_ka, p.name_en top_en FROM companies co
+    JOIN categories c ON c.id=co.category_id LEFT JOIN categories p ON p.id=c.parent_id WHERE co.id=?`).bind(Number(ctx.url.searchParams.get('id')) || 0).first();
   const own = c && user && (user.is_admin || user.id === c.user_id);
   if (!c || (c.status !== 'approved' && !own)) return notFound(ctx);
   const plan = activePlan(c);
   return page(ctx, loc(ctx, c, 'name'), html`<article class="panel">
     ${logoImg(c)}
     <h1>${loc(ctx, c, 'name')}</h1>
-    <p class="muted"><a href="/search?cat=${c.category_id}">${loc(ctx, c, 'cat')}</a></p>
+    <p class="muted">${c.top_id ? html`<a href="/search?cat=${c.top_id}">${loc(ctx, c, 'top')}</a> › ` : ''}<a href="/search?cat=${c.category_id}">${loc(ctx, c, 'cat')}</a></p>
     ${c.status !== 'approved' ? notice(t(`status_${c.status}`)) : ''}
     <dl>
     ${['tax_id', 'city', 'address', 'phone', 'email'].map(k => c[k] ? html`<dt>${t(k)}</dt><dd>${c[k]}</dd>` : '')}
@@ -194,7 +201,7 @@ async function edit(ctx) {
   return page(ctx, title, html`<form method="post" class="panel" enctype="multipart/form-data"><h1>${title}</h1>${notice(err)}
     <p class="muted">${t('review_note')}</p>
     <label>${t('category')} *<select name="category_id" required><option value=""></option>
-      ${cats.map(k => html`<option value="${k.id}" ${c.category_id === k.id ? 'selected' : ''}>${loc(ctx, k, 'name')}</option>`)}</select></label>
+      ${catOptions(ctx, cats, c.category_id)}</select></label>
     ${Object.entries(FIELDS).map(([f, max]) => {
       const req = f === 'name_ka' || f === 'city' ? 'required' : '';
       return html`<label>${t(f)}${req ? ' *' : ''}${f.startsWith('about')
