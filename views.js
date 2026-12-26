@@ -1,0 +1,57 @@
+import { html } from './html.js';
+import config from './config.js';
+
+export const today = () => new Date(Date.now() + 4 * 3600e3).toISOString().slice(0, 10); // თბილისის დრო
+export const activePlan = c => (c.plan !== 'free' && c.plan_until >= today()) ? c.plan : 'free';
+export const loc = (ctx, row, f) => row[`${f}_${ctx.lang}`] || row[`${f}_ka`] || '';
+
+export function layout(ctx, title, body) {
+  const { t, lang, user, url } = ctx;
+  const other = new URL(url);
+  other.searchParams.set('lang', lang === 'ka' ? 'en' : 'ka');
+  return html`<!doctype html>
+<html lang="${lang}"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>${title ? `${title} — ` : ''}${config.siteName}</title>
+<meta name="description" content="${t('tagline')}">
+<link rel="stylesheet" href="/assets/style.css">
+</head><body>
+<header><div class="wrap bar">
+  <a class="logo" href="/">macros<span>.ge</span></a>
+  <nav>
+    <a href="/search">${t('companies')}</a>
+    <a href="/packages">${t('packages')}</a>
+    ${user ? html`<a href="/my">${t('my_companies')}</a>
+      ${user.is_admin ? html`<a href="/admin">${t('admin')}</a>` : ''}
+      <form method="post" action="/logout"><button class="link">${t('logout')}</button></form>`
+    : html`<a href="/login">${t('login')}</a><a class="btn small" href="/register">${t('register')}</a>`}
+    <a class="lang" href="${other.pathname + other.search}">${lang === 'ka' ? 'EN' : 'ქარ'}</a>
+  </nav>
+</div></header>
+<main class="wrap">${body}</main>
+<footer><div class="wrap">© ${today().slice(0, 4)} ${config.siteName}</div></footer>
+</body></html>`;
+}
+
+export function searchForm(ctx, cats, cities) {
+  const { t, url } = ctx, q = url.searchParams;
+  return html`<form class="search" action="/search" method="get">
+  <input name="q" value="${q.get('q') ?? ''}" placeholder="${t('search_ph')}" aria-label="${t('search')}">
+  <select name="cat" aria-label="${t('category')}"><option value="">${t('all_categories')}</option>
+    ${cats.map(c => html`<option value="${c.id}" ${q.get('cat') == c.id ? 'selected' : ''}>${loc(ctx, c, 'name')}</option>`)}
+  </select>
+  <select name="city" aria-label="${t('city')}"><option value="">${t('all_cities')}</option>
+    ${cities.map(c => html`<option ${q.get('city') === c ? 'selected' : ''}>${c}</option>`)}
+  </select>
+  <button class="btn">${t('search')}</button>
+</form>`;
+}
+
+export function card(ctx, c) {
+  const plan = activePlan(c);
+  return html`<a class="card ${plan}" href="/company?id=${c.id}">
+  <h3>${loc(ctx, c, 'name')}${plan !== 'free' ? html` <em>${ctx.t(`plan_${plan}`)}</em>` : ''}</h3>
+  <p>${c.city}${c.address ? `, ${c.address}` : ''}</p>
+  ${c.phone ? html`<p>${c.phone}</p>` : ''}
+</a>`;
+}

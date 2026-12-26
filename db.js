@@ -1,0 +1,29 @@
+const CATS = [
+  ['მშენებლობა','Construction'], ['კვების პროდუქტები','Food products'], ['ვაჭრობა','Trade'],
+  ['სასტუმროები და რესტორნები','Hotels & restaurants'], ['ტრანსპორტი და ლოჯისტიკა','Transport & logistics'],
+  ['ჯანდაცვა','Healthcare'], ['განათლება','Education'], ['საინფორმაციო ტექნოლოგიები','IT'],
+  ['ფინანსები და დაზღვევა','Finance & insurance'], ['სოფლის მეურნეობა','Agriculture'],
+  ['ავტომობილები','Automotive'], ['მომსახურება','Services'],
+];
+
+let ready;
+/** ცხრილები პირველივე მოთხოვნისას თავად იქმნება */
+export function migrate(db) {
+  ready ??= (async () => {
+    await db.batch([
+      `CREATE TABLE IF NOT EXISTS users (id INTEGER PRIMARY KEY, email TEXT NOT NULL UNIQUE, password TEXT NOT NULL, is_admin INTEGER NOT NULL DEFAULT 0)`,
+      `CREATE TABLE IF NOT EXISTS sessions (token TEXT PRIMARY KEY, user_id INTEGER NOT NULL, expires INTEGER NOT NULL)`,
+      `CREATE TABLE IF NOT EXISTS attempts (k TEXT NOT NULL, ts INTEGER NOT NULL)`,
+      `CREATE TABLE IF NOT EXISTS categories (id INTEGER PRIMARY KEY, name_ka TEXT NOT NULL, name_en TEXT NOT NULL)`,
+      `CREATE TABLE IF NOT EXISTS companies (id INTEGER PRIMARY KEY, user_id INTEGER NOT NULL, category_id INTEGER NOT NULL,
+        name_ka TEXT NOT NULL, name_en TEXT, tax_id TEXT, city TEXT, address TEXT, phone TEXT, email TEXT, website TEXT,
+        about_ka TEXT, about_en TEXT, search_text TEXT, status TEXT NOT NULL DEFAULT 'pending',
+        plan TEXT NOT NULL DEFAULT 'free', plan_until TEXT, plan_request TEXT)`,
+      `CREATE INDEX IF NOT EXISTS idx_c_list ON companies (status, category_id)`,
+    ].map(s => db.prepare(s)));
+    // ფიქსირებული id: პარალელური გაშვებისას კატეგორიები არ გაორმაგდება
+    await db.batch(CATS.map((c, i) =>
+      db.prepare('INSERT OR IGNORE INTO categories (id, name_ka, name_en) VALUES (?, ?, ?)').bind(i + 1, ...c)));
+  })().catch(e => { ready = undefined; throw e; });
+  return ready;
+}

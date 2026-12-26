@@ -1,0 +1,9 @@
+{
+  "name": "macros-ge",
+  "main": "index.js",
+  "compatibility_date": "2026-12-01",
+  "d1_databases": [{ "binding": "DB", "database_name": "macros-db" }],
+  "observability": { "enabled": true },
+  // dashboard-ში დამატებული ცვლადები deploy-ისას არ წაიშალოს
+  "keep_vars": true
+}

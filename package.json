@@ -1,0 +1,7 @@
+{
+  "name": "macros-ge",
+  "private": true,
+  "type": "module",
+  "scripts": { "dev": "wrangler dev", "deploy": "wrangler deploy" },
+  "devDependencies": { "wrangler": "^4.45.0" }
+}
