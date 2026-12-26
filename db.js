@@ -21,6 +21,8 @@ export function migrate(db) {
         plan TEXT NOT NULL DEFAULT 'free', plan_until TEXT, plan_request TEXT)`,
       `CREATE TABLE IF NOT EXISTS settings (k TEXT PRIMARY KEY, v TEXT NOT NULL)`,
       `CREATE TABLE IF NOT EXISTS logos (company_id INTEGER PRIMARY KEY, type TEXT NOT NULL, data BLOB NOT NULL)`,
+      `CREATE TABLE IF NOT EXISTS photos (id INTEGER PRIMARY KEY, company_id INTEGER NOT NULL, type TEXT NOT NULL, data BLOB NOT NULL)`,
+      `CREATE INDEX IF NOT EXISTS idx_photos ON photos (company_id)`,
       `CREATE INDEX IF NOT EXISTS idx_c_list ON companies (status, category_id)`,
     ].map(s => db.prepare(s)));
     // ფიქსირებული id: პარალელური გაშვებისას კატეგორიები არ გაორმაგდება

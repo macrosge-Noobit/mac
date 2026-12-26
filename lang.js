@@ -82,7 +82,16 @@ export default {
         "logo": "ლოგო (PNG, JPG ან WebP)",
         "logo_remove": "ლოგოს წაშლა",
         "logo_bad": "ლოგო ვერ აიტვირთა: საჭიროა PNG, JPG ან WebP, მაქს. 500 KB.",
-        "a_add_sub": "+ ქვეკატეგორია"
+        "a_add_sub": "+ ქვეკატეგორია",
+        "photos": "ფოტოები",
+        "photos_add": "აირჩიეთ ფოტოები",
+        "photos_hint": "მაქსიმუმ 5 ფოტო (PNG, JPG ან WebP). ისინი კომპანიის გვერდზე გამოჩნდება.",
+        "photos_bad": "ფოტო ვერ აიტვირთა: საჭიროა PNG, JPG ან WebP.",
+        "photos_full": "უკვე 5 ფოტოა ატვირთული.",
+        "photos_after": "ფოტოების ატვირთვა შენახვის შემდეგ შეგეძლებათ.",
+        "upload": "ატვირთვა",
+        "uploading": "იტვირთება",
+        "view_company": "კომპანიის გვერდი"
     },
     "en": {
         "tagline": "Find Georgian companies in one place",
@@ -167,6 +176,15 @@ export default {
         "logo": "Logo (PNG, JPG or WebP)",
         "logo_remove": "Remove logo",
         "logo_bad": "Logo not uploaded: use PNG, JPG or WebP, up to 500 KB.",
-        "a_add_sub": "+ Subcategory"
+        "a_add_sub": "+ Subcategory",
+        "photos": "Photos",
+        "photos_add": "Choose photos",
+        "photos_hint": "Up to 5 photos (PNG, JPG or WebP), shown on the company page.",
+        "photos_bad": "Photo not uploaded: use PNG, JPG or WebP.",
+        "photos_full": "There are already 5 photos.",
+        "photos_after": "You can add photos after saving.",
+        "upload": "Upload",
+        "uploading": "Uploading",
+        "view_company": "Company page"
     }
 };

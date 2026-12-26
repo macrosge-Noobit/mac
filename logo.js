@@ -4,7 +4,7 @@ import { html } from './html.js';
 export const MAX_BYTES = 500 * 1024;
 
 /** ტიპი დგინდება ფაილის შიგთავსით და არა სახელით. SVG არ მიიღება (შეიძლება კოდს შეიცავდეს) */
-function sniff(b) {
+export function sniff(b) {
   const at = (i, ...v) => v.every((x, k) => b[i + k] === x);
   if (at(0, 0x89, 0x50, 0x4e, 0x47)) return 'image/png';
   if (at(0, 0xff, 0xd8, 0xff)) return 'image/jpeg';

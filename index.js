@@ -7,6 +7,7 @@ import { hashPassword, verifyPassword, safeEqual, randomHex, tokenHash } from '.
 import { page, redirect, notFound, all, searchForm, card, loc, activePlan, today, tree, catOptions } from './views.js';
 import adminRoutes from './admin.js';
 import { readLogo, saveLogo, removeLogo, logoImg, serveLogo, resizeScript } from './logo.js';
+import { listPhotos, gallery, servePhoto, photosPage } from './photos.js';
 
 const cookies = req => Object.fromEntries((req.headers.get('cookie') ?? '').split(/;\s*/).filter(Boolean).map(p => p.split('=')));
 const cookie = (ctx, name, value, age) =>
@@ -106,7 +107,8 @@ async function company(ctx) {
       ? html`<dt>${t('website')}</dt><dd><a href="${c.website}" rel="noopener nofollow" target="_blank">${c.website}</a></dd>` : ''}
     </dl>
     <p style="white-space:pre-line">${loc(ctx, c, 'about')}</p>
-    ${own ? html`<a class="btn" href="/edit?id=${c.id}">${t('edit')}</a>` : ''}
+    ${gallery(ctx, await listPhotos(db, c.id))}
+    ${own ? html`<a class="btn" href="/edit?id=${c.id}">${t('edit')}</a> <a class="btn" href="/photos?id=${c.id}">${t('photos')}</a>` : ''}
   </article>`);
 }
 
@@ -171,6 +173,7 @@ async function edit(ctx) {
   if (form) {
     if (id && form.get('action') === 'delete') {
       await removeLogo(db, id);
+      await db.prepare('DELETE FROM photos WHERE company_id=?').bind(id).run();
       await db.prepare('DELETE FROM companies WHERE id=?').bind(id).run();
       return redirect(ctx, '/my');
     }
@@ -193,7 +196,8 @@ async function edit(ctx) {
       else companyId = (await db.prepare(`INSERT INTO companies (${cols}) VALUES (${cols.map(() => '?')}) RETURNING id`).bind(...vals).first()).id;
       if (logo) await saveLogo(db, companyId, logo);
       else if (form.get('remove_logo')) await removeLogo(db, companyId);
-      return redirect(ctx, '/my');
+      // ახალი კომპანიის შემდეგ იხსნება ფოტოების გვერდი
+      return redirect(ctx, id ? '/my' : `/photos?id=${companyId}`);
     }
   }
   const title = id ? t('edit') : t('add_company');
@@ -210,6 +214,7 @@ async function edit(ctx) {
     })}
     <div class="logo-field">${logoImg(c)}<label>${t('logo')}<input type="file" name="logo" accept="image/png,image/jpeg,image/webp"></label></div>
     ${c.logo_v ? html`<label class="check"><input type="checkbox" name="remove_logo" value="1"> ${t('logo_remove')}</label>` : ''}
+    <p>${id ? html`<a href="/photos?id=${id}">${t('photos')} →</a>` : html`<span class="muted">${t('photos_after')}</span>`}</p>
     <button class="btn">${t('save')}</button>
     ${id ? html`<button class="link danger" name="action" value="delete" formnovalidate onclick="return confirm(this.textContent+'?')">${t('delete')}</button>` : ''}
   </form>${resizeScript}`);
@@ -233,7 +238,7 @@ async function my(ctx) {
         ${c.plan_request ? ` · ${t('requested')}: ${t(`plan_${c.plan_request}`)}` : ''}</p></div>
       <form method="post" class="inline"><input type="hidden" name="id" value="${c.id}">
         <select name="plan"><option value="standard">${t('plan_standard')}</option><option value="premium">${t('plan_premium')}</option></select>
-        <button class="btn small">${t('choose')}</button><a href="/edit?id=${c.id}">${t('edit')}</a></form></div>`; })}
+        <button class="btn small">${t('choose')}</button><a href="/edit?id=${c.id}">${t('edit')}</a><a href="/photos?id=${c.id}">${t('photos')}</a></form></div>`; })}
     <p class="muted">${ctx.settings[`payment_${lang}`] || config.paymentInfo[lang]}</p>`);
 }
 
@@ -269,7 +274,7 @@ async function setup(ctx) {
     <button class="btn">OK</button></form>`);
 }
 
-const ROUTES = { '/': home, '/search': search, '/company': company, '/register': register, '/login': login, '/logout': logout, '/edit': edit, '/my': my, '/packages': packages, '/setup': setup, '/logo': serveLogo, ...adminRoutes };
+const ROUTES = { '/': home, '/search': search, '/company': company, '/register': register, '/login': login, '/logout': logout, '/edit': edit, '/my': my, '/packages': packages, '/setup': setup, '/logo': serveLogo, '/photo': servePhoto, '/photos': photosPage, ...adminRoutes };
 
 export default {
   async fetch(req, env) {
