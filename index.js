@@ -276,7 +276,22 @@ async function setup(ctx) {
     <button class="btn">OK</button></form>`);
 }
 
-const ROUTES = { '/': home, '/search': search, '/company': company, '/register': register, '/login': login, '/logout': logout, '/edit': edit, '/my': my, '/packages': packages, '/setup': setup, '/logo': serveLogo, '/photo': servePhoto, '/photos': photosPage, ...adminRoutes };
+// „ჩვენ შესახებ“ და „კონტაქტი“: ტექსტს ადმინი წერს (ადმინი → გვერდები)
+function about(ctx) {
+  const { t, lang, settings } = ctx, text = settings[`about_${lang}`] || settings.about_ka;
+  return page(ctx, t('about'), html`<h1>${t('about')}</h1><div class="panel text">${text || t('page_empty')}</div>`);
+}
+function contact(ctx) {
+  const { t, lang, settings: s } = ctx, pick = k => s[`${k}_${lang}`] || s[`${k}_ka`];
+  const text = pick('contact'), address = pick('address'), phone = s.contact_phone, email = s.contact_email;
+  return page(ctx, t('contact'), html`<h1>${t('contact')}</h1>${text || !(phone || email || address) ? html`<div class="panel text">${text || t('page_empty')}</div>` : ''}
+    ${phone || email || address ? html`<div class="panel">
+      ${phone ? html`<p><b>${t('phone')}:</b> <a href="tel:${phone.replace(/[^+\d]/g, '')}">${phone}</a></p>` : ''}
+      ${email ? html`<p><b>${t('email')}:</b> <a href="mailto:${email}">${email}</a></p>` : ''}
+      ${address ? html`<p><b>${t('address')}:</b> ${address}</p>` : ''}</div>` : ''}`);
+}
+
+const ROUTES = { '/about': about, '/contact': contact, '/': home, '/search': search, '/company': company, '/register': register, '/login': login, '/logout': logout, '/edit': edit, '/my': my, '/packages': packages, '/setup': setup, '/logo': serveLogo, '/photo': servePhoto, '/photos': photosPage, ...adminRoutes };
 
 export default {
   async fetch(req, env) {

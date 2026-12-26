@@ -4,7 +4,7 @@ import { icon, catIcon, ICON_KEYS } from './icons.js';
 import { logoImg, removeLogo, fetchLogos } from './logo.js';
 import { page, redirect, notFound, all, loc, activePlan, tree } from './views.js';
 
-const TABS = [['/admin', 'a_overview'], ['/admin/companies', 'companies'], ['/admin/categories', 'categories'], ['/admin/users', 'a_users'], ['/admin/settings', 'a_settings']];
+const TABS = [['/admin', 'a_overview'], ['/admin/companies', 'companies'], ['/admin/categories', 'categories'], ['/admin/users', 'a_users'], ['/admin/pages', 'a_pages'], ['/admin/settings', 'a_settings']];
 const STATUSES = ['pending', 'approved', 'rejected'];
 const PLANS = ['free', 'standard', 'premium'];
 export const SETTING_KEYS = ['tagline_ka', 'tagline_en', 'banner_ka', 'banner_en', 'payment_ka', 'payment_en', 'price_standard', 'price_premium'];
@@ -172,6 +172,28 @@ async function users(ctx) {
     <div><span class="muted">${t('companies')}: ${u.n}</span> ${u.is_admin ? '' : btn(ctx, { id: u.id }, 'delete', 'delete', true)}</div></div>`));
 }
 
+const PAGES = [
+  ['about', ['about_ka', 'about_en']],
+  ['contact', ['contact_ka', 'contact_en', 'contact_phone', 'contact_email', 'address_ka', 'address_en']],
+];
+const LONG = ['about_ka', 'about_en', 'contact_ka', 'contact_en'];
+
+async function pages(ctx) {
+  const { db, t, form } = ctx;
+  if (form) {
+    const keys = PAGES.find(([id]) => id === form.get('page'))?.[1] ?? [];
+    if (keys.length) await db.batch(keys.map(k => db.prepare('INSERT INTO settings (k, v) VALUES (?, ?) ON CONFLICT(k) DO UPDATE SET v=excluded.v')
+      .bind(k, (form.get(k) ?? '').replace(/\r\n/g, '\n').trim().slice(0, LONG.includes(k) ? 5000 : 200))));
+    return redirect(ctx, '/admin/pages?saved=1');
+  }
+  const field = k => html`<label>${t(`s_${k}`)}${LONG.includes(k)
+    ? html`<textarea name="${k}" rows="6" maxlength="5000">${ctx.settings[k]}</textarea>`
+    : html`<input name="${k}" value="${ctx.settings[k]}" maxlength="200">`}</label>`;
+  return view(ctx, html`${ctx.url.searchParams.get('saved') ? html`<p class="notice">${t('a_saved')}</p>` : ''}
+    ${PAGES.map(([id, keys]) => html`<form method="post" class="panel"><h2>${t(id)}</h2><input type="hidden" name="page" value="${id}">
+      ${keys.map(field)}<button class="btn">${t('save')}</button></form>`)}`);
+}
+
 async function settings(ctx) {
   const { db, t, form } = ctx;
   if (form?.has('nia_icon')) {
@@ -207,5 +229,5 @@ async function settings(ctx) {
 const guard = fn => ctx => ctx.user?.is_admin ? fn(ctx) : notFound(ctx);
 export default {
   '/admin': guard(overview), '/admin/companies': guard(companies), '/admin/categories': guard(categories),
-  '/admin/users': guard(users), '/admin/settings': guard(settings),
+  '/admin/users': guard(users), '/admin/pages': guard(pages), '/admin/settings': guard(settings),
 };

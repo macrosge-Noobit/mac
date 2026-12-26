@@ -34,13 +34,11 @@ export function layout(ctx, title, body) {
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${title ? `${title} — ` : ''}${config.siteName}</title>
 <meta name="description" content="${t('tagline')}">
-<link rel="stylesheet" href="/assets/style.css?v=11">
+<link rel="stylesheet" href="/assets/style.css?v=12">
 </head><body>
 <header><div class="wrap bar">
   <a class="logo" href="/">macros<span>.ge</span></a>
   <nav>
-    <a href="/search">${t('companies')}</a>
-    <a href="/packages">${t('packages')}</a>
     ${user ? html`<a href="/my">${t('my_companies')}</a>
       ${user.is_admin ? html`<a href="/admin">${t('admin')}</a>` : ''}
       <form method="post" action="/logout"><button class="link">${t('logout')}</button></form>`
@@ -49,7 +47,14 @@ export function layout(ctx, title, body) {
   </nav>
 </div></header>
 <main class="wrap">${ctx.settings[`banner_${lang}`] ? html`<p class="notice">${ctx.settings[`banner_${lang}`]}</p>` : ''}${body}</main>
-<footer><div class="wrap">© ${today().slice(0, 4)} ${config.siteName}</div></footer>
+<footer><div class="wrap">
+  <div class="foot">
+    <div><a class="logo" href="/">macros<span>.ge</span></a><p>${t('tagline')}</p></div>
+    <nav>${[['/search', 'companies'], ['/packages', 'packages'], ['/about', 'about'], ['/contact', 'contact']].map(([href, key]) =>
+      html`<a href="${href}" class="${url.pathname === href ? 'on' : ''}">${t(key)}</a>`)}</nav>
+  </div>
+  <div class="copy">© ${today().slice(0, 4)} ${config.siteName}</div>
+</div></footer>
 </body></html>`;
 }
 
