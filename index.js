@@ -4,6 +4,7 @@ import css from './css.js';
 import { html } from './html.js';
 import { migrate } from './db.js';
 import { icon, catIcon } from './icons.js';
+import { registerArt } from './art.js';
 import { hashPassword, verifyPassword, safeEqual, randomHex, tokenHash } from './auth.js';
 import { page, redirect, notFound, all, searchForm, card, loc, activePlan, today, tree, catOptions } from './views.js';
 import adminRoutes from './admin.js';
@@ -129,10 +130,13 @@ async function register(ctx) {
       else { await startSession(ctx, row.id); return redirect(ctx, '/edit'); }
     }
   }
-  return page(ctx, t('register'), html`<form method="post" class="panel narrow"><h1>${t('register')}</h1>${notice(err)}
-    <label>${t('email')}<input type="email" name="email" required value="${email}"></label>
-    <label>${t('password')}<input type="password" name="password" minlength="8" maxlength="200" required></label>
-    <button class="btn">${t('create_account')}</button></form>`);
+  return page(ctx, t('register'), html`<div class="auth">
+    <div class="auth-side">${registerArt}<div class="auth-hello"><p class="big">${t('reg_hello')}</p><p>${t('reg_sub')}</p></div></div>
+    <form method="post" class="auth-form"><h1>${t('register')}</h1>
+      <p class="muted">${t('have_account')} <a href="/login">${t('login')}</a></p>${notice(err)}
+      <label>${t('email')}<input type="email" name="email" autocomplete="email" required value="${email}"></label>
+      <label>${t('password')}<input type="password" name="password" autocomplete="new-password" minlength="8" maxlength="200" required></label>
+      <button class="btn pill">${t('create_account')}</button></form></div>`);
 }
 
 async function login(ctx) {
