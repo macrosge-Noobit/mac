@@ -20,9 +20,14 @@ export function migrate(db) {
         about_ka TEXT, about_en TEXT, search_text TEXT, status TEXT NOT NULL DEFAULT 'pending',
         plan TEXT NOT NULL DEFAULT 'free', plan_until TEXT, plan_request TEXT)`,
       `CREATE TABLE IF NOT EXISTS settings (k TEXT PRIMARY KEY, v TEXT NOT NULL)`,
+      `CREATE TABLE IF NOT EXISTS logos (company_id INTEGER PRIMARY KEY, type TEXT NOT NULL, data BLOB NOT NULL)`,
       `CREATE INDEX IF NOT EXISTS idx_c_list ON companies (status, category_id)`,
     ].map(s => db.prepare(s)));
     // ფიქსირებული id: პარალელური გაშვებისას კატეგორიები არ გაორმაგდება
+    // არსებულ ბაზას ემატება ახალი სვეტი
+    const cols = (await db.prepare('PRAGMA table_info(companies)').all()).results;
+    if (!cols.some(c => c.name === 'logo_v'))
+      await db.prepare('ALTER TABLE companies ADD COLUMN logo_v INTEGER').run().catch(e => { if (!/duplicate column/i.test(e.message)) throw e; });
     // მხოლოდ ცარიელ ბაზაში: ადმინის მიერ წაშლილი კატეგორია აღარ დაბრუნდეს
     if (!await db.prepare('SELECT 1 FROM categories LIMIT 1').first()) await db.batch(CATS.map((c, i) =>
       db.prepare('INSERT OR IGNORE INTO categories (id, name_ka, name_en) VALUES (?, ?, ?)').bind(i + 1, ...c)));

@@ -1,5 +1,6 @@
 // ადმინისტრაციული პანელი
 import { html } from './html.js';
+import { logoImg, removeLogo } from './logo.js';
 import { page, redirect, notFound, all, loc, activePlan } from './views.js';
 
 const TABS = [['/admin', 'a_overview'], ['/admin/companies', 'companies'], ['/admin/categories', 'categories'], ['/admin/users', 'a_users'], ['/admin/settings', 'a_settings']];
@@ -58,7 +59,7 @@ async function companies(ctx) {
   if (form) {
     const id = Number(form.get('id')) || 0, action = form.get('action');
     await setStatus(db, id, action);
-    if (action === 'delete') await db.prepare('DELETE FROM companies WHERE id=?').bind(id).run();
+    if (action === 'delete') { await removeLogo(db, id); await db.prepare('DELETE FROM companies WHERE id=?').bind(id).run(); }
     if (action === 'plan') {
       const plan = form.get('plan'), until = form.get('until') ?? '';
       if (plan === 'free') await db.prepare("UPDATE companies SET plan='free', plan_until=NULL WHERE id=?").bind(id).run();
@@ -85,7 +86,7 @@ async function companies(ctx) {
       <button class="btn">${t('search')}</button></form>
     <p class="muted">${t('found')}: ${n}</p>
     ${rows.map(c => html`<div class="panel">
-      <div class="row"><div><h3><a href="/company?id=${c.id}">${c.name_ka}</a></h3>
+      <div class="row">${logoImg(c)}<div class="grow"><h3><a href="/company?id=${c.id}">${c.name_ka}</a></h3>
         <p class="muted">${t(`status_${c.status}`)} · ${t(`plan_${activePlan(c)}`)} · ${c.city} · ${c.owner}</p></div>
         <div><a href="/edit?id=${c.id}">${t('edit')}</a> ${c.status !== 'approved' ? btn(ctx, { id: c.id }, 'approve', 'approve') : ''}${c.status !== 'rejected' ? btn(ctx, { id: c.id }, 'reject', 'reject') : ''}${btn(ctx, { id: c.id }, 'delete', 'delete', true)}</div></div>
       <form method="post" class="inline"><input type="hidden" name="id" value="${c.id}">
@@ -124,7 +125,7 @@ async function users(ctx) {
     const id = Number(form.get('id')) || 0;
     // ადმინის ანგარიში აქედან არ იშლება
     if (form.get('action') === 'delete' && id !== user.id && await db.prepare('SELECT id FROM users WHERE id=? AND is_admin=0').bind(id).first())
-      await db.batch(['DELETE FROM sessions WHERE user_id=?', 'DELETE FROM companies WHERE user_id=?', 'DELETE FROM users WHERE id=?'].map(q => db.prepare(q).bind(id)));
+      await db.batch(['DELETE FROM sessions WHERE user_id=?', 'DELETE FROM logos WHERE company_id IN (SELECT id FROM companies WHERE user_id=?)', 'DELETE FROM companies WHERE user_id=?', 'DELETE FROM users WHERE id=?'].map(q => db.prepare(q).bind(id)));
     return back(ctx);
   }
   const rows = await all(db.prepare('SELECT u.id, u.email, u.is_admin, (SELECT COUNT(*) FROM companies c WHERE c.user_id=u.id) n FROM users u ORDER BY u.id DESC LIMIT 200'));

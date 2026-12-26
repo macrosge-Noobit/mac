@@ -78,7 +78,10 @@ export default {
         "s_payment_ka": "გადახდის ინფორმაცია (ქართულად)",
         "s_payment_en": "გადახდის ინფორმაცია (ინგლისურად)",
         "s_price_standard": "სტანდარტის ფასი (₾ / თვე)",
-        "s_price_premium": "პრემიუმის ფასი (₾ / თვე)"
+        "s_price_premium": "პრემიუმის ფასი (₾ / თვე)",
+        "logo": "ლოგო (PNG, JPG ან WebP)",
+        "logo_remove": "ლოგოს წაშლა",
+        "logo_bad": "ლოგო ვერ აიტვირთა: საჭიროა PNG, JPG ან WebP, მაქს. 500 KB."
     },
     "en": {
         "tagline": "Find Georgian companies in one place",
@@ -159,6 +162,9 @@ export default {
         "s_payment_ka": "Payment information (Georgian)",
         "s_payment_en": "Payment information (English)",
         "s_price_standard": "Standard price (GEL / month)",
-        "s_price_premium": "Premium price (GEL / month)"
+        "s_price_premium": "Premium price (GEL / month)",
+        "logo": "Logo (PNG, JPG or WebP)",
+        "logo_remove": "Remove logo",
+        "logo_bad": "Logo not uploaded: use PNG, JPG or WebP, up to 500 KB."
     }
 };

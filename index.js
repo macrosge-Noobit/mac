@@ -6,6 +6,7 @@ import { migrate } from './db.js';
 import { hashPassword, verifyPassword, safeEqual, randomHex, tokenHash } from './auth.js';
 import { page, redirect, notFound, all, searchForm, card, loc, activePlan, today } from './views.js';
 import adminRoutes from './admin.js';
+import { readLogo, saveLogo, removeLogo, logoImg, serveLogo, resizeScript } from './logo.js';
 
 const cookies = req => Object.fromEntries((req.headers.get('cookie') ?? '').split(/;\s*/).filter(Boolean).map(p => p.split('=')));
 const cookie = (ctx, name, value, age) =>
@@ -88,6 +89,7 @@ async function company(ctx) {
   if (!c || (c.status !== 'approved' && !own)) return notFound(ctx);
   const plan = activePlan(c);
   return page(ctx, loc(ctx, c, 'name'), html`<article class="panel">
+    ${logoImg(c)}
     <h1>${loc(ctx, c, 'name')}</h1>
     <p class="muted"><a href="/search?cat=${c.category_id}">${loc(ctx, c, 'cat')}</a></p>
     ${c.status !== 'approved' ? notice(t(`status_${c.status}`)) : ''}
@@ -161,6 +163,7 @@ async function edit(ctx) {
   }
   if (form) {
     if (id && form.get('action') === 'delete') {
+      await removeLogo(db, id);
       await db.prepare('DELETE FROM companies WHERE id=?').bind(id).run();
       return redirect(ctx, '/my');
     }
@@ -168,23 +171,27 @@ async function edit(ctx) {
     for (const [f, max] of Object.entries(FIELDS)) d[f] = (form.get(f) ?? '').trim().slice(0, max);
     if (d.website && !/^https?:\/\//i.test(d.website)) d.website = `https://${d.website}`;
     d.category_id = Number(form.get('category_id')) || 0;
-    if (!d.name_ka || !d.city || !await db.prepare('SELECT id FROM categories WHERE id=?').bind(d.category_id).first()) {
-      err = t('required');
+    const logo = await readLogo(form.get('logo'));
+    const valid = d.name_ka && d.city && await db.prepare('SELECT id FROM categories WHERE id=?').bind(d.category_id).first();
+    if (!valid || logo === false) {
+      err = t(valid ? 'logo_bad' : 'required');
       c = { ...c, ...d };
     } else {
       d.search_text = [d.name_ka, d.name_en, d.tax_id, d.about_ka, d.about_en].join(' ').toLowerCase();
       d.status = user.is_admin ? 'approved' : 'pending';
       if (!id) d.user_id = user.id;
       const cols = Object.keys(d), vals = Object.values(d);
-      await (id
-        ? db.prepare(`UPDATE companies SET ${cols.map(k => `${k}=?`)} WHERE id=?`).bind(...vals, id)
-        : db.prepare(`INSERT INTO companies (${cols}) VALUES (${cols.map(() => '?')})`).bind(...vals)).run();
+      let companyId = id;
+      if (id) await db.prepare(`UPDATE companies SET ${cols.map(k => `${k}=?`)} WHERE id=?`).bind(...vals, id).run();
+      else companyId = (await db.prepare(`INSERT INTO companies (${cols}) VALUES (${cols.map(() => '?')}) RETURNING id`).bind(...vals).first()).id;
+      if (logo) await saveLogo(db, companyId, logo);
+      else if (form.get('remove_logo')) await removeLogo(db, companyId);
       return redirect(ctx, '/my');
     }
   }
   const title = id ? t('edit') : t('add_company');
   const cats = await allCats(db);
-  return page(ctx, title, html`<form method="post" class="panel"><h1>${title}</h1>${notice(err)}
+  return page(ctx, title, html`<form method="post" class="panel" enctype="multipart/form-data"><h1>${title}</h1>${notice(err)}
     <p class="muted">${t('review_note')}</p>
     <label>${t('category')} *<select name="category_id" required><option value=""></option>
       ${cats.map(k => html`<option value="${k.id}" ${c.category_id === k.id ? 'selected' : ''}>${loc(ctx, k, 'name')}</option>`)}</select></label>
@@ -194,9 +201,11 @@ async function edit(ctx) {
         ? html`<textarea name="${f}" rows="4" maxlength="${max}">${c[f]}</textarea>`
         : html`<input name="${f}" type="${f === 'email' ? 'email' : 'text'}" maxlength="${max}" value="${c[f]}" ${req}>`}</label>`;
     })}
+    <div class="logo-field">${logoImg(c)}<label>${t('logo')}<input type="file" name="logo" accept="image/png,image/jpeg,image/webp"></label></div>
+    ${c.logo_v ? html`<label class="check"><input type="checkbox" name="remove_logo" value="1"> ${t('logo_remove')}</label>` : ''}
     <button class="btn">${t('save')}</button>
     ${id ? html`<button class="link danger" name="action" value="delete" formnovalidate onclick="return confirm(this.textContent+'?')">${t('delete')}</button>` : ''}
-  </form>`);
+  </form>${resizeScript}`);
 }
 
 async function my(ctx) {
@@ -210,7 +219,7 @@ async function my(ctx) {
   return page(ctx, t('my_companies'), html`<h1>${t('my_companies')}</h1>
     <p><a class="btn" href="/edit">${t('add_company')}</a></p>
     ${rows.length ? '' : html`<p>${t('empty')}</p>`}
-    ${rows.map(c => { const plan = activePlan(c); return html`<div class="panel row"><div>
+    ${rows.map(c => { const plan = activePlan(c); return html`<div class="panel row">${logoImg(c)}<div class="grow">
       <h3><a href="/company?id=${c.id}">${loc(ctx, c, 'name')}</a></h3>
       <p class="muted">${t(`status_${c.status}`)} · ${t(`plan_${plan}`)}
         ${plan !== 'free' ? ` · ${t('valid_until')}: ${c.plan_until}` : ''}
@@ -253,7 +262,7 @@ async function setup(ctx) {
     <button class="btn">OK</button></form>`);
 }
 
-const ROUTES = { '/': home, '/search': search, '/company': company, '/register': register, '/login': login, '/logout': logout, '/edit': edit, '/my': my, '/packages': packages, '/setup': setup, ...adminRoutes };
+const ROUTES = { '/': home, '/search': search, '/company': company, '/register': register, '/login': login, '/logout': logout, '/edit': edit, '/my': my, '/packages': packages, '/setup': setup, '/logo': serveLogo, ...adminRoutes };
 
 export default {
   async fetch(req, env) {
@@ -276,6 +285,7 @@ export default {
       ctx.user = jar.sid ? await env.DB.prepare('SELECT u.id, u.is_admin FROM sessions s JOIN users u ON u.id=s.user_id WHERE s.token=? AND s.expires>?')
         .bind(await tokenHash(jar.sid), Date.now()).first() : null;
       if (req.method === 'POST') {
+        if (Number(req.headers.get('content-length')) > 1024 * 1024) return new Response(ctx.t('logo_bad'), { status: 413, headers: { 'content-type': 'text/plain; charset=utf-8' } });
         // CSRF: ფორმა მხოლოდ ჩვენი საიტიდან მიიღება
         if (req.headers.get('origin') !== url.origin) return new Response('Bad request', { status: 400 });
         ctx.form = await req.formData();

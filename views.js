@@ -1,5 +1,6 @@
 import { html } from './html.js';
 import config from './config.js';
+import { logoImg } from './logo.js';
 
 export const today = () => new Date(Date.now() + 4 * 3600e3).toISOString().slice(0, 10); // თბილისის დრო
 export const activePlan = c => (c.plan !== 'free' && c.plan_until >= today()) ? c.plan : 'free';
@@ -25,7 +26,7 @@ export function layout(ctx, title, body) {
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${title ? `${title} — ` : ''}${config.siteName}</title>
 <meta name="description" content="${t('tagline')}">
-<link rel="stylesheet" href="/assets/style.css?v=3">
+<link rel="stylesheet" href="/assets/style.css?v=4">
 </head><body>
 <header><div class="wrap bar">
   <a class="logo" href="/">macros<span>.ge</span></a>
@@ -61,8 +62,10 @@ export function searchForm(ctx, cats, cities) {
 export function card(ctx, c) {
   const plan = activePlan(c);
   return html`<a class="card ${plan}" href="/company?id=${c.id}">
+  ${logoImg(c)}<div>
   <h3>${loc(ctx, c, 'name')}${plan !== 'free' ? html` <em>${ctx.t(`plan_${plan}`)}</em>` : ''}</h3>
   <p>${c.city}${c.address ? `, ${c.address}` : ''}</p>
   ${c.phone ? html`<p>${c.phone}</p>` : ''}
+  </div>
 </a>`;
 }
