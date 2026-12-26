@@ -1,7 +1,7 @@
 // აგენტის მოძებნილი კომპანიები. ახალი ჩანაწერი მხოლოდ ბოლოში ემატება (წესები: agent/INSTRUCTIONS.md).
 export default [
   { name_ka: 'გორგია', name_en: 'Gorgia', category: 'ვაჭრობა', city: 'ბათუმი', address: 'სოხუმის ქ. 10, 0119', phone: '032 2 960 960',
-    website: 'https://gorgia.ge/', tax_id: '245621288', source: 'https://gorgia.ge/ka/filialebi/',
+    website: 'https://gorgia.ge/', logo: 'https://gorgia.ge/images/companies/1/icon/logo-gorgia.jpg', tax_id: '245621288', source: 'https://gorgia.ge/ka/filialebi/',
     about_ka: 'გორგია ყიდის სამშენებლო მასალებს, ავეჯს, ტექნიკას, განათებასა და სახლის სხვა საქონელს. ფილიალები აქვს თბილისში; მუშაობს ონლაინ მაღაზიაც.',
     about_en: 'Gorgia sells construction materials, furniture, appliances, lighting and other home goods. It has branches in Tbilisi and an online store.' },
   { name_ka: 'ბარამბო', name_en: 'Barambo', category: 'კვების პროდუქტები', city: 'ნატახტარი', address: 'ნატახტარი, მცხეთის რაიონი',
@@ -13,7 +13,7 @@ export default [
     about_ka: 'სილქნეტი სატელეკომუნიკაციო კომპანიაა, რომელიც სთავაზობს სახლის ინტერნეტს, ტელევიზიასა და მობილურ კავშირს.',
     about_en: 'Silknet is a telecommunications company offering home internet, television and mobile services.' },
   { name_ka: 'ავერსი-ფარმა', name_en: 'Aversi-Pharma', category: 'ჯანდაცვა', city: 'თბილისი', address: 'აღმაშენებლის გამზ. 148',
-    phone: '2-987-860', email: 'info@aversi.ge', website: 'https://www.aversi.ge/', source: 'https://www.aversi.ge/ka/contact',
+    phone: '2-987-860', email: 'info@aversi.ge', website: 'https://www.aversi.ge/', logo: 'https://www.aversi.ge/images/logo.png', source: 'https://www.aversi.ge/ka/contact',
     about_ka: 'ავერსი-ფარმა ფარმაცევტული კომპანიაა, რომელიც აფთიაქების ქსელს მართავს. „ავერსი“ 1994 წელს დაარსდა.',
     about_en: 'Aversi-Pharma is a pharmaceutical company that runs a pharmacy chain. Aversi was founded in 1994.' },
   { name_ka: 'თეგეტა ჰოლდინგი', name_en: 'Tegeta Holding', category: 'ავტომობილები', city: 'თბილისი', address: 'დ. აღმაშენებლის ხეივანი №129',
@@ -33,11 +33,11 @@ export default [
     about_ka: 'შპს „საქართველოს ფოსტა“ საფოსტო და საკურიერო მომსახურებას ეწევა. კომპანია ასევე ამუშავებს საერთაშორისო გზავნილებს და უზრუნველყოფს ლოჯისტიკურ მომსახურებას.',
     about_en: 'Georgian Post LLC provides postal and courier services. It also handles international postal items and offers logistics services.' },
   { name_ka: 'კავკასიის უნივერსიტეტი', name_en: 'Caucasus University', category: 'განათლება', city: 'თბილისი', address: 'პაატა სააკაძის ქ. 1, 0102',
-    phone: '(+995 32) 2 37 77 77', website: 'https://cu.edu.ge/', tax_id: '205050567', source: 'https://cu.edu.ge/en/contact',
+    phone: '(+995 32) 2 37 77 77', website: 'https://cu.edu.ge/', logo: 'https://cu.edu.ge/files/logo/logo.png', tax_id: '205050567', source: 'https://cu.edu.ge/en/contact',
     about_ka: 'კავკასიის უნივერსიტეტი თბილისში მდებარე კერძო უმაღლესი საგანმანათლებლო დაწესებულებაა. იგი შეზღუდული პასუხისმგებლობის საზოგადოების ფორმითაა დაფუძნებული.',
     about_en: 'Caucasus University is a private higher education institution in Tbilisi. It is established as a limited liability company.' },
   { name_ka: 'ნიუ აგრო', name_en: 'New Agro', category: 'სოფლის მეურნეობა', city: 'თბილისი', address: 'დ. აღმაშენებლის ხეივანი #183',
-    email: 'info@newagro.ge', website: 'https://newagro.ge/', source: 'https://newagro.ge/about-us/',
+    email: 'info@newagro.ge', website: 'https://newagro.ge/', logo: 'https://newagro.ge/wp-content/uploads/2024/07/cropped-fav-newagro-270x270.png', source: 'https://newagro.ge/about-us/',
     about_ka: 'შპს „ნიუ აგროს“ შემოაქვს და ყიდის მცენარეთა დაცვის საშუალებებს, სასუქებს, თესლსა და სარწყავ სისტემებს. კომპანია ფერმერებსა და აგრონომებს კონსულტაციასაც უწევს.',
     about_en: 'New Agro LLC imports and sells plant protection products, fertilizers, seeds and irrigation systems. It also advises farmers and agronomists.' },
 ];

@@ -1,6 +1,6 @@
 // ადმინისტრაციული პანელი
 import { html } from './html.js';
-import { logoImg, removeLogo } from './logo.js';
+import { logoImg, removeLogo, fetchLogos } from './logo.js';
 import { page, redirect, notFound, all, loc, activePlan, tree } from './views.js';
 
 const TABS = [['/admin', 'a_overview'], ['/admin/companies', 'companies'], ['/admin/categories', 'categories'], ['/admin/users', 'a_users'], ['/admin/settings', 'a_settings']];
@@ -62,6 +62,7 @@ async function overview(ctx) {
     if (action === 'dismiss') await db.prepare('UPDATE companies SET plan_request=NULL WHERE id=?').bind(id).run();
     return back(ctx);
   }
+  await fetchLogos(db);
   const n = await db.prepare(`SELECT (SELECT COUNT(*) FROM companies) companies, (SELECT COUNT(*) FROM companies WHERE status='pending') pending,
     (SELECT COUNT(*) FROM users) users, (SELECT COUNT(*) FROM companies WHERE plan<>'free' AND plan_until>=?) paid`).bind(ctx.today).first();
   const queue = await all(db.prepare("SELECT * FROM companies WHERE status='pending' ORDER BY id LIMIT 100"));
@@ -71,7 +72,7 @@ async function overview(ctx) {
       .map(([k, v]) => html`<div class="panel"><p class="price">${v}</p><p class="muted">${t(k)}</p></div>`)}</div>
     <h2>${t('queue')} (${n.pending})</h2>
     ${queue.length ? '' : html`<p class="muted">${t('empty')}</p>`}
-    ${queue.map(c => html`<div class="panel row"><div class="grow"><a href="/company?id=${c.id}">${c.name_ka}</a>${check(ctx, c)}</div><div>${btn(ctx, { id: c.id }, 'approve', 'approve')}${btn(ctx, { id: c.id }, 'reject', 'reject')}</div></div>`)}
+    ${queue.map(c => html`<div class="panel row">${logoImg(c)}<div class="grow"><a href="/company?id=${c.id}">${c.name_ka}</a>${check(ctx, c)}</div><div>${btn(ctx, { id: c.id }, 'approve', 'approve')}${btn(ctx, { id: c.id }, 'reject', 'reject')}</div></div>`)}
     <h2>${t('requests')} (${reqs.length})</h2>
     ${reqs.length ? '' : html`<p class="muted">${t('empty')}</p>`}
     ${reqs.map(c => html`<div class="panel row"><span>${c.name_ka} — ${t(`plan_${c.plan_request}`)}</span><div>${btn(ctx, { id: c.id }, 'activate', 'activate')}${btn(ctx, { id: c.id }, 'dismiss', 'reject', true)}</div></div>`)}`);

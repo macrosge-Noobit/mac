@@ -28,6 +28,21 @@ export async function saveLogo(db, id, logo) {
   ]);
 }
 
+/** ნიას ნაპოვნი ლოგოების ჩამოტვირთვა (თითო ბმული ერთხელ იცდება) */
+export async function fetchLogos(db) {
+  const rows = (await db.prepare('SELECT id, logo_url FROM companies WHERE logo_url IS NOT NULL AND logo_v IS NULL LIMIT 5').all()).results;
+  await Promise.all(rows.map(async c => {
+    try {
+      const res = await fetch(c.logo_url, { signal: AbortSignal.timeout(5000) });
+      if (res.ok && Number(res.headers.get('content-length') ?? 0) <= MAX_BYTES) {
+        const data = await res.arrayBuffer(), type = sniff(new Uint8Array(data));
+        if (type && data.byteLength <= MAX_BYTES) await saveLogo(db, c.id, { type, data });
+      }
+    } catch { /* საიტი არ პასუხობს: კომპანია ლოგოს გარეშე რჩება */ }
+    await db.prepare('UPDATE companies SET logo_url=NULL WHERE id=?').bind(c.id).run();
+  }));
+}
+
 export async function removeLogo(db, id) {
   await db.batch([
     db.prepare('DELETE FROM logos WHERE company_id=?').bind(id),
