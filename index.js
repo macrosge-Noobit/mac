@@ -3,6 +3,7 @@ import T from './lang.js';
 import css from './css.js';
 import { html } from './html.js';
 import { migrate } from './db.js';
+import { icon, catIcon } from './icons.js';
 import { hashPassword, verifyPassword, safeEqual, randomHex, tokenHash } from './auth.js';
 import { page, redirect, notFound, all, searchForm, card, loc, activePlan, today, tree, catOptions } from './views.js';
 import adminRoutes from './admin.js';
@@ -51,9 +52,10 @@ async function home(ctx) {
     <section class="hero"><h1>${t('tagline')}</h1>${searchForm(ctx, cats, await allCities(db))}</section>
     ${featured.length ? html`<h2>${t('featured')}</h2><div class="grid">${featured.map(c => card(ctx, c))}</div>` : ''}
     <h2>${t('categories')}</h2>
-    <div class="cats">${tree(cats).map(c => html`<div class="cat">
-      <a class="top" href="/search?cat=${c.id}"><span>${loc(ctx, c, 'name')}</span><b>${c.subs.reduce((n, s) => n + s.n, c.n)}</b></a>
-      ${c.subs.length ? html`<div class="subs">${c.subs.map(s => html`<a href="/search?cat=${s.id}">${loc(ctx, s, 'name')} <b>${s.n}</b></a>`)}</div>` : ''}
+    <div class="cats">${tree(cats).map((c, i) => html`<div class="cat k${i % 3}">
+      <span class="ico">${icon(catIcon(c))}</span>
+      <div class="body"><a class="top" href="/search?cat=${c.id}"><span>${loc(ctx, c, 'name')}</span><b>${c.subs.reduce((n, s) => n + s.n, c.n)}</b></a>
+      ${c.subs.length ? html`<div class="subs">${c.subs.map(s => html`<a href="/search?cat=${s.id}">${loc(ctx, s, 'name')} <b>${s.n}</b></a>`)}</div>` : ''}</div>
     </div>`)}</div>
     ${latest.length ? html`<h2>${t('latest')}</h2><div class="grid">${latest.map(c => card(ctx, c))}</div>` : ''}`);
 }
@@ -229,7 +231,7 @@ async function my(ctx) {
   }
   const rows = await all(db.prepare('SELECT * FROM companies WHERE user_id=? ORDER BY id DESC').bind(user.id));
   return page(ctx, t('my_companies'), html`<h1>${t('my_companies')}</h1>
-    <p><a class="btn" href="/edit">${t('add_company')}</a></p>
+    <p><a class="btn split" href="/edit"><span class="ico">${icon('plus')}</span><span>${t('add_company')}</span></a></p>
     ${rows.length ? '' : html`<p>${t('empty')}</p>`}
     ${rows.map(c => { const plan = activePlan(c); return html`<div class="panel row">${logoImg(c)}<div class="grow">
       <h3><a href="/company?id=${c.id}">${loc(ctx, c, 'name')}</a></h3>

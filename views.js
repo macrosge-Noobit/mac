@@ -1,3 +1,4 @@
+import { icon } from './icons.js';
 import { html } from './html.js';
 import config from './config.js';
 import { logoImg } from './logo.js';
@@ -33,7 +34,7 @@ export function layout(ctx, title, body) {
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${title ? `${title} — ` : ''}${config.siteName}</title>
 <meta name="description" content="${t('tagline')}">
-<link rel="stylesheet" href="/assets/style.css?v=9">
+<link rel="stylesheet" href="/assets/style.css?v=10">
 </head><body>
 <header><div class="wrap bar">
   <a class="logo" href="/">macros<span>.ge</span></a>
@@ -43,7 +44,7 @@ export function layout(ctx, title, body) {
     ${user ? html`<a href="/my">${t('my_companies')}</a>
       ${user.is_admin ? html`<a href="/admin">${t('admin')}</a>` : ''}
       <form method="post" action="/logout"><button class="link">${t('logout')}</button></form>`
-    : html`<a href="/login">${t('login')}</a><a class="btn small" href="/register">${t('register')}</a>`}
+    : html`<a href="/login">${t('login')}</a><a class="btn small split" href="/register"><span class="ico">${icon('user-plus')}</span><span>${t('register')}</span></a>`}
     <a class="lang" href="${other.pathname + other.search}">${lang === 'ka' ? 'EN' : 'ქარ'}</a>
   </nav>
 </div></header>
@@ -62,7 +63,7 @@ export function searchForm(ctx, cats, cities) {
   <select name="city" aria-label="${t('city')}"><option value="">${t('all_cities')}</option>
     ${cities.map(c => html`<option ${q.get('city') === c ? 'selected' : ''}>${c}</option>`)}
   </select>
-  <button class="btn">${t('search')}</button>
+  <button class="btn split"><span class="ico">${icon('search')}</span><span>${t('search')}</span></button>
 </form>`;
 }
 

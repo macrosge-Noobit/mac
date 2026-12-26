@@ -1,5 +1,6 @@
 // ადმინისტრაციული პანელი
 import { html } from './html.js';
+import { icon, catIcon, ICON_KEYS } from './icons.js';
 import { logoImg, removeLogo, fetchLogos } from './logo.js';
 import { page, redirect, notFound, all, loc, activePlan, tree } from './views.js';
 
@@ -104,7 +105,7 @@ async function companies(ctx) {
   const rows = await all(db.prepare(`SELECT co.*, u.email owner FROM companies co LEFT JOIN users u ON u.id=co.user_id WHERE ${w} ORDER BY co.id DESC LIMIT ${per} OFFSET ${(cur - 1) * per}`).bind(...p));
   const link = k => { const u = new URL(url); u.searchParams.set('page', k); return u.pathname + u.search; };
   return view(ctx, html`
-    <p><a class="btn" href="/edit">${t('add_company')}</a></p>
+    <p><a class="btn split" href="/edit"><span class="ico">${icon('plus')}</span><span>${t('add_company')}</span></a></p>
     <form class="search" method="get"><input name="q" value="${url.searchParams.get('q')}" placeholder="${t('search_ph')}">
       <select name="status"><option value="">${t('a_all_statuses')}</option>${STATUSES.map(x => html`<option value="${x}" ${status === x ? 'selected' : ''}>${t(`status_${x}`)}</option>`)}</select>
       <button class="btn">${t('search')}</button></form>
@@ -130,7 +131,8 @@ async function categories(ctx) {
     // ქვეკატეგორია ემატება მხოლოდ მთავარ კატეგორიას (ერთი დონე)
     if (action === 'add' && ka && (!parent || await db.prepare('SELECT id FROM categories WHERE id=? AND parent_id IS NULL').bind(parent).first()))
       await db.prepare('INSERT INTO categories (name_ka, name_en, parent_id) VALUES (?, ?, ?)').bind(ka, en || ka, parent).run();
-    if (action === 'save' && ka) await db.prepare('UPDATE categories SET name_ka=?, name_en=? WHERE id=?').bind(ka, en || ka, id).run();
+    const ico = ICON_KEYS.includes(form.get('icon')) ? form.get('icon') : null;
+    if (action === 'save' && ka) await db.prepare('UPDATE categories SET name_ka=?, name_en=?, icon=COALESCE(?, icon) WHERE id=?').bind(ka, en || ka, ico, id).run();
     // იშლება მხოლოდ ცარიელი კატეგორია (კომპანიებისა და ქვეკატეგორიების გარეშე) და არა ბოლო მთავარი
     if (action === 'delete') await db.prepare(`DELETE FROM categories WHERE id=?1 AND NOT EXISTS (SELECT 1 FROM companies WHERE category_id=?1)
       AND NOT EXISTS (SELECT 1 FROM categories WHERE parent_id=?1)
@@ -140,8 +142,11 @@ async function categories(ctx) {
   const rows = await all(db.prepare('SELECT c.*, (SELECT COUNT(*) FROM companies co WHERE co.category_id=c.id) n FROM categories c ORDER BY c.id'));
   const inputs = c => html`<input name="name_ka" value="${c.name_ka}" placeholder="${t('name_ka')}" maxlength="100" required>
     <input name="name_en" value="${c.name_en}" placeholder="${t('name_en')}" maxlength="100">`;
+  // იკონი მხოლოდ მთავარ კატეგორიას აქვს
+  const picker = c => c.parent_id ? '' : html`<details class="picker"><summary title="${t('a_icon')}"><span class="ico">${icon(catIcon(c))}</span>${t('a_icon')}</summary>
+    <div>${ICON_KEYS.map(k => html`<label><input type="radio" name="icon" value="${k}" ${catIcon(c) === k ? 'checked' : ''}><span class="ico">${icon(k)}</span></label>`)}</div></details>`;
   const line = (c, deletable) => html`<div class="row">
-    <form method="post" class="inline"><input type="hidden" name="id" value="${c.id}">${inputs(c)}<button class="btn small" name="action" value="save">${t('save')}</button></form>
+    <form method="post" class="inline"><input type="hidden" name="id" value="${c.id}">${picker(c)}${inputs(c)}<button class="btn small" name="action" value="save">${t('save')}</button></form>
     <div><span class="muted">${c.n}</span> ${deletable ? btn(ctx, { id: c.id }, 'delete', 'delete', true) : ''}</div></div>`;
   return view(ctx, html`
     <form method="post" class="panel inline wide">${inputs({})}<button class="btn" name="action" value="add">${t('a_add')}</button></form>
