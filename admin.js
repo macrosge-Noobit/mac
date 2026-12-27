@@ -21,7 +21,7 @@ const btn = (ctx, fields, action, label, danger) => html`<form method="post" cla
 // გადასამოწმებლად: საიდენტიფიკაციო კოდი, აგენტის წყარო და საჯარო რეესტრი
 // ნიას ავატარი ბაზაში ინახება (საჯარო კოდში არ არის) და მხოლოდ ადმინს უჩანს
 const ICON_RE = /^data:image\/(webp|jpeg|png);base64,[A-Za-z0-9+\/]+=*$/;
-const badge = ctx => html`<span class="nia">${ctx.settings.nia_icon ? html`<img src="${ctx.settings.nia_icon}" alt="" width="64" height="64">` : ''}ნია</span> · `;
+const badge = (ctx, c) => c.source ? html`<span class="btn small nia-tag">${ctx.settings.nia_icon ? html`<img src="${ctx.settings.nia_icon}" alt="" width="28" height="28">` : ''}ნია</span> ` : '';
 // სურათი ბრაუზერში მცირდება 192×192-მდე, მთლიანად (მოჭრის გარეშე)
 const iconScript = html`<script>
 (() => {
@@ -40,7 +40,7 @@ const iconScript = html`<script>
   });
 })();
 </script>`;
-const check = (ctx, c) => c.source ? html`<p class="muted">${badge(ctx)}${c.tax_id ? html`${ctx.t('tax_id')}: ${c.tax_id} · ` : ''}<a href="${c.source}" target="_blank" rel="noopener noreferrer">${ctx.t('a_source')}</a> · <a href="https://enreg.reestri.gov.ge/" target="_blank" rel="noopener noreferrer">${ctx.t('a_registry')}</a></p>` : '';
+const check = (ctx, c) => c.source ? html`<p class="muted">${c.tax_id ? html`${ctx.t('tax_id')}: ${c.tax_id} · ` : ''}<a href="${c.source}" target="_blank" rel="noopener noreferrer">${ctx.t('a_source')}</a> · <a href="https://enreg.reestri.gov.ge/" target="_blank" rel="noopener noreferrer">${ctx.t('a_registry')}</a></p>` : '';
 const back = ctx => redirect(ctx, ctx.url.pathname + ctx.url.search);
 
 async function setStatus(db, id, action) {
@@ -73,7 +73,7 @@ async function overview(ctx) {
       .map(([k, v]) => html`<div class="panel"><p class="price">${v}</p><p class="muted">${t(k)}</p></div>`)}</div>
     <h2>${t('queue')} (${n.pending})</h2>
     ${queue.length ? '' : html`<p class="muted">${t('empty')}</p>`}
-    ${queue.map(c => html`<div class="panel row">${logoImg(c)}<div class="grow"><a href="/company?id=${c.id}">${c.name_ka}</a>${check(ctx, c)}</div><div>${btn(ctx, { id: c.id }, 'approve', 'approve')}${btn(ctx, { id: c.id }, 'reject', 'reject')}</div></div>`)}
+    ${queue.map(c => html`<div class="panel row">${logoImg(c)}<div class="grow"><a href="/company?id=${c.id}">${c.name_ka}</a>${check(ctx, c)}</div><div>${badge(ctx, c)}${btn(ctx, { id: c.id }, 'approve', 'approve')}${btn(ctx, { id: c.id }, 'reject', 'reject')}</div></div>`)}
     <h2>${t('requests')} (${reqs.length})</h2>
     ${reqs.length ? '' : html`<p class="muted">${t('empty')}</p>`}
     ${reqs.map(c => html`<div class="panel row"><span>${c.name_ka} — ${t(`plan_${c.plan_request}`)}</span><div>${btn(ctx, { id: c.id }, 'activate', 'activate')}${btn(ctx, { id: c.id }, 'dismiss', 'reject', true)}</div></div>`)}`);
@@ -113,7 +113,7 @@ async function companies(ctx) {
     ${rows.map(c => html`<div class="panel">
       <div class="row">${logoImg(c)}<div class="grow"><h3><a href="/company?id=${c.id}">${c.name_ka}</a></h3>
         <p class="muted">${t(`status_${c.status}`)} · ${t(`plan_${activePlan(c)}`)} · ${c.city} · ${c.owner}</p>${check(ctx, c)}</div>
-        <div><a href="/edit?id=${c.id}">${t('edit')}</a> <a href="/photos?id=${c.id}">${t('photos')}</a> ${c.status !== 'approved' ? btn(ctx, { id: c.id }, 'approve', 'approve') : ''}${c.status !== 'rejected' ? btn(ctx, { id: c.id }, 'reject', 'reject') : ''}${btn(ctx, { id: c.id }, 'delete', 'delete', true)}</div></div>
+        <div>${badge(ctx, c)}<a href="/edit?id=${c.id}">${t('edit')}</a> <a href="/photos?id=${c.id}">${t('photos')}</a> ${c.status !== 'approved' ? btn(ctx, { id: c.id }, 'approve', 'approve') : ''}${c.status !== 'rejected' ? btn(ctx, { id: c.id }, 'reject', 'reject') : ''}${btn(ctx, { id: c.id }, 'delete', 'delete', true)}</div></div>
       <form method="post" class="inline"><input type="hidden" name="id" value="${c.id}">
         <select name="plan">${PLANS.map(x => html`<option value="${x}" ${c.plan === x ? 'selected' : ''}>${t(`plan_${x}`)}</option>`)}</select>
         <input type="date" name="until" value="${c.plan_until}" aria-label="${t('valid_until')}">

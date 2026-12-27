@@ -34,7 +34,7 @@ export function layout(ctx, title, body) {
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${title ? `${title} — ` : ''}${config.siteName}</title>
 <meta name="description" content="${t('tagline')}">
-<link rel="stylesheet" href="/assets/style.css?v=17">
+<link rel="stylesheet" href="/assets/style.css?v=18">
 </head><body>
 <header><div class="wrap bar">
   <a class="logo" href="/">macros<span>.ge</span></a>
