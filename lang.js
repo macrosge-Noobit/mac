@@ -128,7 +128,9 @@ export default {
         "news_none": "სიახლეები ჯერ არ არის.",
         "news_no_cat": "კატეგორიის გარეშე",
         "news_back": "ყველა სიახლე",
-        "news_bad": "შეავსეთ ქართული სათაური და ტექსტი."
+        "news_bad": "შეავსეთ ქართული სათაური და ტექსტი.",
+        "news_source": "წყარო",
+        "news_publish": "გამოქვეყნება"
     },
     "en": {
         "tagline": "Find Georgian companies in one place",
@@ -259,6 +261,8 @@ export default {
         "news_none": "No news yet.",
         "news_no_cat": "No category",
         "news_back": "All news",
-        "news_bad": "Enter the Georgian title and text."
+        "news_bad": "Enter the Georgian title and text.",
+        "news_source": "Source",
+        "news_publish": "Publish"
     }
 };

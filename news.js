@@ -4,7 +4,7 @@ import { page, redirect, notFound, all, loc } from './views.js';
 import { sniff } from './logo.js';
 
 const MAX_BYTES = 450 * 1024;
-const LIST = 'id, category_id, title_ka, title_en, substr(body_ka, 1, 220) body_ka, substr(body_en, 1, 220) body_en, status, published, cover_v';
+const LIST = 'id, category_id, title_ka, title_en, substr(body_ka, 1, 220) body_ka, substr(body_en, 1, 220) body_en, status, published, cover_v, source';
 const id_ = v => Number(v) || 0;
 const date = d => d.split('-').reverse().join('.');
 const cats = db => all(db.prepare('SELECT c.*, (SELECT COUNT(*) FROM news n WHERE n.category_id=c.id) n FROM news_categories c ORDER BY c.id'));
@@ -41,7 +41,8 @@ export async function newsPost(ctx) {
   return page(ctx, loc(ctx, n, 'title'), html`<article class="panel post">
     <p class="post-meta">${date(n.published)}${cat ? html` · <a href="/news?cat=${cat.id}">${loc(ctx, cat, 'name')}</a>` : ''}${n.status !== 'published' ? ` · ${t('news_draft')}` : ''}</p>
     <h1>${loc(ctx, n, 'title')}</h1>${cover(n, 'post-cover')}
-    <div class="post-body">${loc(ctx, n, 'body')}</div></article>
+    <div class="post-body">${loc(ctx, n, 'body')}</div>
+    ${n.source ? html`<p class="post-meta">${t('news_source')}: <a href="${n.source}" target="_blank" rel="noopener nofollow">${new URL(n.source).hostname.replace(/^www\./, '')}</a></p>` : ''}</article>
     <p><a href="/news">← ${t('news_back')}</a></p>`);
 }
 
@@ -67,6 +68,7 @@ export async function adminNews(ctx, view) {
     if (action === 'delete_cat') await db.batch([
       db.prepare('UPDATE news SET category_id=NULL WHERE category_id=?').bind(id),
       db.prepare('DELETE FROM news_categories WHERE id=?').bind(id)]);
+    if (action === 'publish') await db.prepare("UPDATE news SET status='published' WHERE id=?").bind(id).run();
     if (action === 'delete') await db.batch([
       db.prepare('DELETE FROM news_images WHERE news_id=?').bind(id),
       db.prepare('DELETE FROM news WHERE id=?').bind(id)]);
@@ -84,7 +86,9 @@ export async function adminNews(ctx, view) {
       ${cover(n, 'logo-box') || html`<span class="logo-box"></span>`}
       <div class="co-info"><h3><a href="/news/post?id=${n.id}">${n.title_ka}</a></h3>
         <p class="muted">${[t(n.status === 'published' ? 'news_published' : 'news_draft'), date(n.published), c?.name_ka].filter(Boolean).join(' · ')}</p></div>
-      <div class="co-actions"><a class="btn small ghost" href="/admin/news/edit?id=${n.id}">${t('edit')}</a>
+      <div class="co-actions">${n.source ? html`<span class="btn small nia-tag taia-tag">თაია</span>` : ''}
+        ${n.status === 'draft' ? html`<form method="post" class="inline"><input type="hidden" name="id" value="${n.id}"><button class="btn small" name="action" value="publish">${t('news_publish')}</button></form>` : ''}
+        <a class="btn small ghost" href="/admin/news/edit?id=${n.id}">${t('edit')}</a>
         <form method="post" class="inline"><input type="hidden" name="id" value="${n.id}"><button class="link danger" name="action" value="delete" ${confirm}>${t('delete')}</button></form></div></div></div>`; })}
     <h2>${t('news_cats')}</h2>
     <div class="panel">
