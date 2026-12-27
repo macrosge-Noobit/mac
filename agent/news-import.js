@@ -1,6 +1,6 @@
 const text = (v, max) => typeof v === 'string' ? v.trim().slice(0, max) : '';
 
-export const CATEGORIES = { 'ეკონომიკა': 'Economy', 'ბიზნესი': 'Business', 'ტექნოლოგიები': 'Technology', 'კანონმდებლობა': 'Regulation' };
+export const CATEGORIES = { 'ეკონომიკა': 'Economy', 'ბიზნესი': 'Business', 'ტექნოლოგიები': 'Technology', 'კანონმდებლობა': 'Regulation', 'სპორტი': 'Sport' };
 
 /** ჩანაწერის შემოწმება: აბრუნებს გასუფთავებულ ობიექტს ან null-ს */
 export function cleanNews(e) {
