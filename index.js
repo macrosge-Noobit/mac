@@ -8,6 +8,7 @@ import { registerArt } from './art.js';
 import { hashPassword, verifyPassword, safeEqual, randomHex, tokenHash } from './auth.js';
 import { page, redirect, notFound, all, searchForm, card, loc, activePlan, today, tree, catOptions } from './views.js';
 import adminRoutes from './admin.js';
+import { newsList, newsPost, newsImage, newsCard, latestNews } from './news.js';
 import { readLogo, saveLogo, removeLogo, logoImg, serveLogo, resizeScript } from './logo.js';
 import { listPhotos, gallery, servePhoto, photosPage } from './photos.js';
 
@@ -49,6 +50,7 @@ async function home(ctx) {
     LEFT JOIN companies co ON co.category_id=c.id AND co.status='approved' GROUP BY c.id ORDER BY c.id`));
   const featured = await all(db.prepare("SELECT * FROM companies WHERE status='approved' AND plan='premium' AND plan_until>=? ORDER BY plan_until DESC LIMIT 6").bind(today()));
   const latest = await all(db.prepare("SELECT * FROM companies WHERE status='approved' ORDER BY id DESC LIMIT 6"));
+  const news = await latestNews(db);
   return page(ctx, '', html`
     <section class="hero"><h1>${t('tagline')}</h1>${searchForm(ctx, cats, await allCities(db))}</section>
     ${featured.length ? html`<h2>${t('featured')}</h2><div class="grid">${featured.map(c => card(ctx, c))}</div>` : ''}
@@ -58,7 +60,8 @@ async function home(ctx) {
       <div class="body"><a class="top" href="/search?cat=${c.id}"><span>${loc(ctx, c, 'name')}</span><b>${c.subs.reduce((n, s) => n + s.n, c.n)}</b></a>
       ${c.subs.length ? html`<div class="subs">${c.subs.map(s => html`<a href="/search?cat=${s.id}">${loc(ctx, s, 'name')} <b>${s.n}</b></a>`)}</div>` : ''}</div>
     </div>`)}</div>
-    ${latest.length ? html`<h2>${t('latest')}</h2><div class="grid">${latest.map(c => card(ctx, c))}</div>` : ''}`);
+    ${latest.length ? html`<h2>${t('latest')}</h2><div class="grid">${latest.map(c => card(ctx, c))}</div>` : ''}
+    ${news.length ? html`<h2><a href="/news">${t('news')}</a></h2><div class="posts">${news.map(n => newsCard(ctx, n))}</div>` : ''}`);
 }
 
 async function search(ctx) {
@@ -295,7 +298,7 @@ function contact(ctx) {
       ${address ? html`<p><b>${t('address')}:</b> ${address}</p>` : ''}</div>` : ''}`);
 }
 
-const ROUTES = { '/about': about, '/contact': contact, '/': home, '/search': search, '/company': company, '/register': register, '/login': login, '/logout': logout, '/edit': edit, '/my': my, '/packages': packages, '/setup': setup, '/logo': serveLogo, '/photo': servePhoto, '/photos': photosPage, ...adminRoutes };
+const ROUTES = { '/about': about, '/contact': contact, '/': home, '/search': search, '/company': company, '/register': register, '/login': login, '/logout': logout, '/edit': edit, '/my': my, '/packages': packages, '/setup': setup, '/logo': serveLogo, '/photo': servePhoto, '/photos': photosPage, '/news': newsList, '/news/post': newsPost, '/news/image': newsImage, ...adminRoutes };
 
 export default {
   async fetch(req, env) {
