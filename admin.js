@@ -73,7 +73,7 @@ async function overview(ctx) {
       .map(([k, v]) => html`<div class="panel"><p class="price">${v}</p><p class="muted">${t(k)}</p></div>`)}</div>
     <h2>${t('queue')} (${n.pending})</h2>
     ${queue.length ? '' : html`<p class="muted">${t('empty')}</p>`}
-    ${queue.map(c => html`<div class="panel row">${logoImg(c)}<div class="grow"><a href="/company?id=${c.id}">${c.name_ka}</a>${check(ctx, c)}</div><div>${badge(ctx, c)}${btn(ctx, { id: c.id }, 'approve', 'approve')}${btn(ctx, { id: c.id }, 'reject', 'reject')}</div></div>`)}
+    ${queue.map(c => html`<div class="panel co"><div class="co-top">${logoImg(c)}<div class="co-info"><h3><a href="/company?id=${c.id}">${c.name_ka}</a></h3>${check(ctx, c)}</div><div class="co-actions">${badge(ctx, c)}${btn(ctx, { id: c.id }, 'approve', 'approve')}${btn(ctx, { id: c.id }, 'reject', 'reject')}</div></div></div>`)}
     <h2>${t('requests')} (${reqs.length})</h2>
     ${reqs.length ? '' : html`<p class="muted">${t('empty')}</p>`}
     ${reqs.map(c => html`<div class="panel row"><span>${c.name_ka} — ${t(`plan_${c.plan_request}`)}</span><div>${btn(ctx, { id: c.id }, 'activate', 'activate')}${btn(ctx, { id: c.id }, 'dismiss', 'reject', true)}</div></div>`)}`);
@@ -110,14 +110,15 @@ async function companies(ctx) {
       <select name="status"><option value="">${t('a_all_statuses')}</option>${STATUSES.map(x => html`<option value="${x}" ${status === x ? 'selected' : ''}>${t(`status_${x}`)}</option>`)}</select>
       <button class="btn">${t('search')}</button></form>
     <p class="muted">${t('found')}: ${n}</p>
-    ${rows.map(c => html`<div class="panel">
-      <div class="row">${logoImg(c)}<div class="grow"><h3><a href="/company?id=${c.id}">${c.name_ka}</a></h3>
-        <p class="muted">${t(`status_${c.status}`)} · ${t(`plan_${activePlan(c)}`)} · ${c.city} · ${c.owner}</p>${check(ctx, c)}</div>
-        <div>${badge(ctx, c)}<a href="/edit?id=${c.id}">${t('edit')}</a> <a href="/photos?id=${c.id}">${t('photos')}</a> ${c.status !== 'approved' ? btn(ctx, { id: c.id }, 'approve', 'approve') : ''}${c.status !== 'rejected' ? btn(ctx, { id: c.id }, 'reject', 'reject') : ''}${btn(ctx, { id: c.id }, 'delete', 'delete', true)}</div></div>
-      <form method="post" class="inline"><input type="hidden" name="id" value="${c.id}">
+    ${rows.map(c => html`<div class="panel co">
+      <div class="co-top">${logoImg(c)}<div class="co-info"><h3><a href="/company?id=${c.id}">${c.name_ka}</a></h3>
+        <p class="muted">${[t(`status_${c.status}`), t(`plan_${activePlan(c)}`), c.city, c.owner].filter(Boolean).join(' · ')}</p>${check(ctx, c)}</div>
+        <div class="co-actions">${badge(ctx, c)}${c.status !== 'approved' ? btn(ctx, { id: c.id }, 'approve', 'approve') : ''}${c.status !== 'rejected' ? btn(ctx, { id: c.id }, 'reject', 'reject') : ''}</div></div>
+      <div class="co-bar"><form method="post" class="inline"><input type="hidden" name="id" value="${c.id}">
         <select name="plan">${PLANS.map(x => html`<option value="${x}" ${c.plan === x ? 'selected' : ''}>${t(`plan_${x}`)}</option>`)}</select>
         <input type="date" name="until" value="${c.plan_until}" aria-label="${t('valid_until')}">
         <button class="btn small" name="action" value="plan">${t('a_set_plan')}</button></form>
+        <div class="co-actions"><a class="btn small ghost" href="/edit?id=${c.id}">${t('edit')}</a><a class="btn small ghost" href="/photos?id=${c.id}">${t('photos')}</a>${btn(ctx, { id: c.id }, 'delete', 'delete', true)}</div></div>
     </div>`)}
     ${pages > 1 ? html`<p class="pager">${cur > 1 ? html`<a href="${link(cur - 1)}">← ${t('prev')}</a>` : ''}<span>${cur} / ${pages}</span>${cur < pages ? html`<a href="${link(cur + 1)}">${t('next')} →</a>` : ''}</p>` : ''}`);
 }
