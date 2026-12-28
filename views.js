@@ -2,6 +2,7 @@ import { icon } from './icons.js';
 import { html } from './html.js';
 import config from './config.js';
 import { logoImg } from './logo.js';
+import { promo } from './promo.js';
 
 export const today = () => new Date(Date.now() + 4 * 3600e3).toISOString().slice(0, 10); // თბილისის დრო
 export const activePlan = c => (c.plan !== 'free' && c.plan_until >= today()) ? c.plan : 'free';
@@ -34,7 +35,7 @@ export function layout(ctx, title, body) {
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${title ? `${title} — ` : ''}${config.siteName}</title>
 <meta name="description" content="${t('tagline')}">
-<link rel="stylesheet" href="/assets/style.css?v=21">
+<link rel="stylesheet" href="/assets/style.css?v=22">
 </head><body>
 <header><div class="wrap bar">
   <a class="logo" href="/">macros<span>.ge</span></a>
@@ -47,7 +48,7 @@ export function layout(ctx, title, body) {
     <a class="lang" href="${other.pathname + other.search}">${lang === 'ka' ? 'EN' : 'ქარ'}</a>
   </nav>
 </div></header>
-<main class="wrap">${ctx.settings[`banner_${lang}`] ? html`<p class="notice">${ctx.settings[`banner_${lang}`]}</p>` : ''}${body}</main>
+<main class="wrap">${ctx.settings[`banner_${lang}`] ? html`<p class="notice">${ctx.settings[`banner_${lang}`]}</p>` : ''}${promo(ctx, 'top')}${body}${promo(ctx, 'bottom')}</main>
 <footer><div class="wrap">
   <div class="foot">
     <div><a class="logo" href="/">macros<span>.ge</span></a><p>${t('tagline')}</p></div>

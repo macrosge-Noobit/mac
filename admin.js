@@ -3,9 +3,10 @@ import { html } from './html.js';
 import { icon, catIcon, ICON_KEYS } from './icons.js';
 import { logoImg, removeLogo, fetchLogos } from './logo.js';
 import { page, redirect, notFound, all, loc, activePlan, tree } from './views.js';
+import { adminPromos, adminPromoEdit } from './promo.js';
 import { adminNews, adminNewsEdit } from './news.js';
 
-const TABS = [['/admin', 'a_overview'], ['/admin/companies', 'companies'], ['/admin/categories', 'categories'], ['/admin/users', 'a_users'], ['/admin/news', 'news'], ['/admin/pages', 'a_pages'], ['/admin/settings', 'a_settings']];
+const TABS = [['/admin', 'a_overview'], ['/admin/companies', 'companies'], ['/admin/categories', 'categories'], ['/admin/users', 'a_users'], ['/admin/news', 'news'], ['/admin/banners', 'a_banners'], ['/admin/pages', 'a_pages'], ['/admin/settings', 'a_settings']];
 const STATUSES = ['pending', 'approved', 'rejected'];
 const PLANS = ['free', 'standard', 'premium'];
 export const SETTING_KEYS = ['tagline_ka', 'tagline_en', 'banner_ka', 'banner_en', 'payment_ka', 'payment_en', 'price_standard', 'price_premium'];
@@ -232,5 +233,6 @@ const guard = fn => ctx => ctx.user?.is_admin ? fn(ctx) : notFound(ctx);
 export default {
   '/admin': guard(overview), '/admin/companies': guard(companies), '/admin/categories': guard(categories),
   '/admin/users': guard(users), '/admin/pages': guard(pages), '/admin/settings': guard(settings),
+  '/admin/banners': guard(ctx => adminPromos(ctx, view)), '/admin/banners/edit': guard(ctx => adminPromoEdit(ctx, view)),
   '/admin/news': guard(ctx => adminNews(ctx, view)), '/admin/news/edit': guard(ctx => adminNewsEdit(ctx, view)),
 };

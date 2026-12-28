@@ -8,6 +8,7 @@ import { registerArt } from './art.js';
 import { hashPassword, verifyPassword, safeEqual, randomHex, tokenHash } from './auth.js';
 import { page, redirect, notFound, all, searchForm, card, loc, activePlan, today, tree, catOptions } from './views.js';
 import adminRoutes from './admin.js';
+import { loadPromos, promo, promoImage, promoGo } from './promo.js';
 import { newsList, newsPost, newsImage, newsCard, latestNews } from './news.js';
 import { readLogo, saveLogo, removeLogo, logoImg, serveLogo, resizeScript } from './logo.js';
 import { listPhotos, gallery, servePhoto, photosPage } from './photos.js';
@@ -60,6 +61,7 @@ async function home(ctx) {
       <div class="body"><a class="top" href="/search?cat=${c.id}"><span>${loc(ctx, c, 'name')}</span><b>${c.subs.reduce((n, s) => n + s.n, c.n)}</b></a>
       ${c.subs.length ? html`<div class="subs">${c.subs.map(s => html`<a href="/search?cat=${s.id}">${loc(ctx, s, 'name')} <b>${s.n}</b></a>`)}</div>` : ''}</div>
     </div>`)}</div>
+    ${promo(ctx, 'home')}
     ${latest.length ? html`<h2>${t('latest')}</h2><div class="grid">${latest.map(c => card(ctx, c))}</div>` : ''}
     ${news.length ? html`<h2><a href="/news">${t('news')}</a></h2><div class="posts">${news.map(n => newsCard(ctx, n))}</div>` : ''}`);
 }
@@ -115,7 +117,7 @@ async function company(ctx) {
     <p style="white-space:pre-line">${loc(ctx, c, 'about')}</p>
     ${gallery(ctx, await listPhotos(db, c.id))}
     ${own ? html`<a class="btn" href="/edit?id=${c.id}">${t('edit')}</a> <a class="btn" href="/photos?id=${c.id}">${t('photos')}</a>` : ''}
-  </article>`);
+  </article>${promo(ctx, 'box')}`);
 }
 
 async function register(ctx) {
@@ -298,7 +300,7 @@ function contact(ctx) {
       ${address ? html`<p><b>${t('address')}:</b> ${address}</p>` : ''}</div>` : ''}`);
 }
 
-const ROUTES = { '/about': about, '/contact': contact, '/': home, '/search': search, '/company': company, '/register': register, '/login': login, '/logout': logout, '/edit': edit, '/my': my, '/packages': packages, '/setup': setup, '/logo': serveLogo, '/photo': servePhoto, '/photos': photosPage, '/news': newsList, '/news/post': newsPost, '/news/image': newsImage, ...adminRoutes };
+const ROUTES = { '/about': about, '/contact': contact, '/': home, '/search': search, '/company': company, '/register': register, '/login': login, '/logout': logout, '/edit': edit, '/my': my, '/packages': packages, '/setup': setup, '/logo': serveLogo, '/photo': servePhoto, '/photos': photosPage, '/news': newsList, '/news/post': newsPost, '/news/image': newsImage, '/promo/img': promoImage, '/promo/go': promoGo, ...adminRoutes };
 
 export default {
   async fetch(req, env) {
@@ -326,6 +328,7 @@ export default {
         if (req.headers.get('origin') !== url.origin) return new Response('Bad request', { status: 400 });
         ctx.form = await req.formData();
       }
+      ctx.promos = await loadPromos(ctx);
       const route = ROUTES[url.pathname];
       return route ? await route(ctx) : notFound(ctx);
     } catch (e) {

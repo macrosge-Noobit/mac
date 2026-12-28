@@ -2,6 +2,7 @@
 import { html } from './html.js';
 import { page, redirect, notFound, all, loc } from './views.js';
 import { sniff } from './logo.js';
+import { promo } from './promo.js';
 
 const MAX_BYTES = 450 * 1024;
 const LIST = 'id, category_id, title_ka, title_en, substr(body_ka, 1, 220) body_ka, substr(body_en, 1, 220) body_en, status, published, cover_v, source';
@@ -30,7 +31,7 @@ export async function newsList(ctx) {
   return page(ctx, t('news'), html`<h1>${t('news')}</h1>
     ${list.length ? html`<nav class="chips"><a href="/news" class="${cat ? '' : 'on'}">${t('news_all')}</a>${list.map(c => html`<a href="/news?cat=${c.id}" class="${cat === c.id ? 'on' : ''}">${loc(ctx, c, 'name')}</a>`)}</nav>` : ''}
     ${rows.length ? html`<div class="posts">${rows.map(r => newsCard(ctx, r, list.find(c => c.id === r.category_id)))}</div>` : html`<p class="muted">${t('news_none')}</p>`}
-    ${pages > 1 ? html`<p class="pager">${cur > 1 ? html`<a href="${link(cur - 1)}">← ${t('prev')}</a>` : ''}<span>${cur} / ${pages}</span>${cur < pages ? html`<a href="${link(cur + 1)}">${t('next')} →</a>` : ''}</p>` : ''}`);
+    ${pages > 1 ? html`<p class="pager">${cur > 1 ? html`<a href="${link(cur - 1)}">← ${t('prev')}</a>` : ''}<span>${cur} / ${pages}</span>${cur < pages ? html`<a href="${link(cur + 1)}">${t('next')} →</a>` : ''}</p>` : ''}${promo(ctx, 'box')}`);
 }
 
 export async function newsPost(ctx) {
@@ -43,7 +44,7 @@ export async function newsPost(ctx) {
     <h1>${loc(ctx, n, 'title')}</h1>${cover(n, 'post-cover')}
     <div class="post-body">${loc(ctx, n, 'body')}</div>
     ${n.source ? html`<p class="post-meta">${t('news_source')}: <a href="${n.source}" target="_blank" rel="noopener nofollow">${new URL(n.source).hostname.replace(/^www\./, '')}</a></p>` : ''}</article>
-    <p><a href="/news">← ${t('news_back')}</a></p>`);
+    <p><a href="/news">← ${t('news_back')}</a></p>${promo(ctx, 'box')}`);
 }
 
 export async function newsImage(ctx) {
