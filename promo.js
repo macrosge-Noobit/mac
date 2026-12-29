@@ -5,7 +5,7 @@ import { page, redirect, notFound, all } from './views.js';
 import { sniff } from './logo.js';
 
 const MAX_BYTES = 450 * 1024;
-export const SLOTS = { top: [1140, 120], home: [1140, 250], box: [300, 250], bottom: [1140, 120] };
+export const SLOTS = { top: [1140, 120], home: [1140, 250], news: [1140, 150], box: [300, 250], bottom: [1140, 120] };
 const PUBLIC = ['/', '/search', '/company', '/news', '/news/post', '/packages', '/about', '/contact'];
 const id_ = v => Number(v) || 0;
 const isGif = b => b[0] === 0x47 && b[1] === 0x49 && b[2] === 0x46 && b[3] === 0x38;

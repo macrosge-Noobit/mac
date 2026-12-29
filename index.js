@@ -63,7 +63,7 @@ async function home(ctx) {
     </div>`)}</div>
     ${promo(ctx, 'home')}
     ${latest.length ? html`<h2>${t('latest')}</h2><div class="grid">${latest.map(c => card(ctx, c))}</div>` : ''}
-    ${news.length ? html`<h2><a href="/news">${t('news')}</a></h2><div class="posts">${news.map(n => newsCard(ctx, n))}</div>` : ''}`);
+    ${news.length ? html`${promo(ctx, 'news')}<h2><a href="/news">${t('news')}</a></h2><div class="posts">${news.map(n => newsCard(ctx, n))}</div>` : ''}`);
 }
 
 async function search(ctx) {

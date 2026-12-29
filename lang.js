@@ -159,7 +159,9 @@ export default {
         "pr_bad_image": "აირჩიეთ სურათი (PNG, JPG, WebP, GIF; მაქს. 450 KB).",
         "pr_bad_link": "ბმული უნდა იწყებოდეს http:// ან https://-ით.",
         "pr_bad_dates": "დასრულების თარიღი დაწყებაზე ადრეა.",
-        "pr_bad_title": "შეავსეთ დასახელება."
+        "pr_bad_title": "შეავსეთ დასახელება.",
+        "pr_slot_news": "სიახლეების წინა ბანერი",
+        "pr_where_news": "მთავარ გვერდზე, სიახლეების ბლოკის წინ (გამყოფად)."
     },
     "en": {
         "tagline": "Find Georgian companies in one place",
@@ -321,6 +323,8 @@ export default {
         "pr_bad_image": "Choose an image (PNG, JPG, WebP, GIF; up to 450 KB).",
         "pr_bad_link": "The link must start with http:// or https://.",
         "pr_bad_dates": "The end date is before the start date.",
-        "pr_bad_title": "Enter a name."
+        "pr_bad_title": "Enter a name.",
+        "pr_slot_news": "Banner before news",
+        "pr_where_news": "Home page, right before the news block (as a divider)."
     }
 };
