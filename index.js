@@ -333,7 +333,9 @@ export default {
       return route ? await route(ctx) : notFound(ctx);
     } catch (e) {
       console.error(e);
-      return new Response('შეცდომა. სცადეთ მოგვიანებით.', { status: 500, headers: { 'content-type': 'text/plain; charset=utf-8' } });
+      // დროებითი დიაგნოსტიკა: შეცდომის მიზეზი გვერდზე ჩანს, პრობლემის პოვნის შემდეგ წაიშლება
+      const why = String(e?.message ?? e).slice(0, 200);
+      return new Response(`შეცდომა. სცადეთ მოგვიანებით.\n\n[${req.cf?.colo ?? '-'} ${new Date().toISOString()}] ${e?.name ?? 'Error'}: ${why}`, { status: 500, headers: { 'content-type': 'text/plain; charset=utf-8' } });
     }
   },
 };
