@@ -35,7 +35,7 @@ export function layout(ctx, title, body) {
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${title ? `${title} — ` : ''}${config.siteName}</title>
 <meta name="description" content="${t('tagline')}">
-<link rel="stylesheet" href="/assets/style.css?v=29">
+<link rel="stylesheet" href="/assets/style.css?v=30">
 </head><body>
 <header><div class="wrap bar">
   <a class="logo" href="/"><img src="/assets/logo.svg?v=2" alt="" width="46" height="46"><span class="brand"><b>Macros</b><small>${t('brand_sub')}</small></span></a>
@@ -51,7 +51,7 @@ export function layout(ctx, title, body) {
 <main class="wrap">${ctx.settings[`banner_${lang}`] ? html`<p class="notice">${ctx.settings[`banner_${lang}`]}</p>` : ''}${promo(ctx, 'top')}${body}${promo(ctx, 'bottom')}</main>
 <footer><div class="wrap">
   <div class="foot">
-    <div><a class="logo" href="/">macros<span>.ge</span></a><p>${t('tagline')}</p></div>
+    <div><a class="logo" href="/"><img src="/assets/logo.svg?v=2" alt="Macros" width="64" height="64"></a><p>${t('tagline')}</p></div>
     <nav>${[['/search', 'companies'], ['/news', 'news'], ['/packages', 'packages'], ['/about', 'about'], ['/contact', 'contact']].map(([href, key]) =>
       html`<a href="${href}" class="${url.pathname === href ? 'on' : ''}">${t(key)}</a>`)}</nav>
   </div>
