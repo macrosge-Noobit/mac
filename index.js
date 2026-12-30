@@ -6,6 +6,7 @@ import { migrate } from './db.js';
 import { icon, catIcon } from './icons.js';
 import { registerArt } from './art.js';
 import { pwField, pwScript } from './pwfield.js';
+import brandLogo from './brandlogo.js';
 import { hashPassword, verifyPassword, safeEqual, randomHex, tokenHash, USERNAME_RE } from './auth.js';
 import { page, redirect, notFound, all, searchForm, card, loc, activePlan, today, tree, catOptions } from './views.js';
 import adminRoutes from './admin.js';
@@ -324,6 +325,8 @@ export default {
       'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store',
       'x-content-type-options': 'nosniff', 'x-frame-options': 'DENY', 'referrer-policy': 'same-origin',
     });
+    if (url.pathname === '/assets/logo.svg')
+      return new Response(brandLogo, { headers: { 'content-type': 'image/svg+xml', 'cache-control': 'public, max-age=86400', 'x-content-type-options': 'nosniff' } });
     if (url.pathname === '/assets/style.css')
       return new Response(css, { headers: { 'content-type': 'text/css; charset=utf-8', 'cache-control': 'public, max-age=3600' } });
     try {

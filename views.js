@@ -35,10 +35,10 @@ export function layout(ctx, title, body) {
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${title ? `${title} — ` : ''}${config.siteName}</title>
 <meta name="description" content="${t('tagline')}">
-<link rel="stylesheet" href="/assets/style.css?v=27">
+<link rel="stylesheet" href="/assets/style.css?v=28">
 </head><body>
 <header><div class="wrap bar">
-  <a class="logo" href="/">macros<span>.ge</span></a>
+  <a class="logo" href="/"><img src="/assets/logo.svg?v=1" alt="macros.ge" width="176" height="44"></a>
   <nav>
     <a href="/news">${t('news')}</a>
     ${user ? html`<a href="/my">${t('my_companies')}</a>
