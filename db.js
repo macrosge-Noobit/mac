@@ -41,7 +41,7 @@ export function migrate(db) {
     ].map(s => db.prepare(s)));
     // ფიქსირებული id: პარალელური გაშვებისას კატეგორიები არ გაორმაგდება
     // არსებულ ბაზას ემატება ახალი სვეტები
-    for (const [table, col, type] of [['companies', 'logo_v', 'INTEGER'], ['categories', 'parent_id', 'INTEGER'], ['companies', 'source', 'TEXT'], ['companies', 'logo_url', 'TEXT'], ['categories', 'icon', 'TEXT'], ['news', 'source', 'TEXT']]) {
+    for (const [table, col, type] of [['companies', 'logo_v', 'INTEGER'], ['categories', 'parent_id', 'INTEGER'], ['companies', 'source', 'TEXT'], ['companies', 'logo_url', 'TEXT'], ['categories', 'icon', 'TEXT'], ['news', 'source', 'TEXT'], ['users', 'name', 'TEXT'], ['users', 'phone', 'TEXT'], ['users', 'created_at', 'INTEGER'], ['users', 'last_login', 'INTEGER']]) {
       const cols = (await db.prepare(`PRAGMA table_info(${table})`).all()).results;
       if (!cols.some(c => c.name === col))
         await db.prepare(`ALTER TABLE ${table} ADD COLUMN ${col} ${type}`).run().catch(e => { if (!/duplicate column/i.test(e.message)) throw e; });

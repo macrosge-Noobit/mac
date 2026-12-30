@@ -161,7 +161,21 @@ export default {
         "pr_bad_dates": "დასრულების თარიღი დაწყებაზე ადრეა.",
         "pr_bad_title": "შეავსეთ დასახელება.",
         "pr_slot_news": "სიახლეების წინა ბანერი",
-        "pr_where_news": "მთავარ გვერდზე, სიახლეების ბლოკის წინ (გამყოფად)."
+        "pr_where_news": "მთავარ გვერდზე, სიახლეების ბლოკის წინ (გამყოფად).",
+        "u_search": "ძებნა: ელფოსტა, სახელი, ტელეფონი",
+        "u_find": "ძებნა",
+        "u_name": "სახელი",
+        "u_phone": "ტელეფონი",
+        "u_new_pass": "ახალი პაროლი (მინ. 8 სიმბოლო)",
+        "u_pass_note": "ძველი პაროლის ნახვა შეუძლებელია (ინახება დაშიფრულად). ცარიელი ველი პაროლს არ ცვლის.",
+        "u_created": "რეგისტრაცია",
+        "u_last": "ბოლო შესვლა",
+        "u_admin": "ადმინი",
+        "u_member": "მომხმარებელი",
+        "u_bad_email": "ელფოსტა არასწორია",
+        "u_bad_pass": "პაროლი 8-დან 200 სიმბოლომდე უნდა იყოს",
+        "u_delete": "მომხმარებლის წაშლა",
+        "u_delete_confirm": "წაიშლება მომხმარებელი და მისი ყველა კომპანია. დარწმუნებული ხართ?"
     },
     "en": {
         "tagline": "Find Georgian companies in one place",
@@ -325,6 +339,20 @@ export default {
         "pr_bad_dates": "The end date is before the start date.",
         "pr_bad_title": "Enter a name.",
         "pr_slot_news": "Banner before news",
-        "pr_where_news": "Home page, right before the news block (as a divider)."
+        "pr_where_news": "Home page, right before the news block (as a divider).",
+        "u_search": "Search: email, name, phone",
+        "u_find": "Search",
+        "u_name": "Name",
+        "u_phone": "Phone",
+        "u_new_pass": "New password (min. 8 characters)",
+        "u_pass_note": "The current password cannot be viewed. Leave empty to keep it.",
+        "u_created": "Registered",
+        "u_last": "Last sign-in",
+        "u_admin": "Admin",
+        "u_member": "User",
+        "u_bad_email": "Invalid email",
+        "u_bad_pass": "Password must be 8 to 200 characters",
+        "u_delete": "Delete user",
+        "u_delete_confirm": "The user and all their companies will be deleted. Are you sure?"
     }
 };

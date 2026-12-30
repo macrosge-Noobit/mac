@@ -27,6 +27,7 @@ async function startSession(ctx, userId) {
   const token = randomHex(32), age = 60 * 60 * 24 * 14;
   await ctx.db.batch([
     ctx.db.prepare('DELETE FROM sessions WHERE expires < ?').bind(Date.now()),
+    ctx.db.prepare('UPDATE users SET last_login=? WHERE id=?').bind(Date.now(), userId),
     ctx.db.prepare('INSERT INTO sessions VALUES (?, ?, ?)').bind(await tokenHash(token), userId, Date.now() + age * 1000),
   ]);
   ctx.headers.append('set-cookie', cookie(ctx, 'sid', token, age));
@@ -129,8 +130,8 @@ async function register(ctx) {
     if (await throttled(ctx, 'register')) err = t('too_many');
     else if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email) || email.length > 190 || pass.length < 8 || pass.length > 200) err = t('bad_register');
     else {
-      const row = await db.prepare('INSERT OR IGNORE INTO users (email, password) VALUES (?, ?) RETURNING id')
-        .bind(email, await hashPassword(pass)).first();
+      const row = await db.prepare('INSERT OR IGNORE INTO users (email, password, created_at) VALUES (?, ?, ?) RETURNING id')
+        .bind(email, await hashPassword(pass), Date.now()).first();
       if (!row) err = t('email_taken');
       else { await startSession(ctx, row.id); return redirect(ctx, '/edit'); }
     }

@@ -5,6 +5,7 @@ import { logoImg, removeLogo, fetchLogos } from './logo.js';
 import { page, redirect, notFound, all, loc, activePlan, tree } from './views.js';
 import { adminPromos, adminPromoEdit } from './promo.js';
 import { adminNews, adminNewsEdit } from './news.js';
+import { adminUsers, adminUserEdit } from './users.js';
 
 const TABS = [['/admin', 'a_overview', 'dashboard'], ['/admin/companies', 'companies', 'building'], ['/admin/categories', 'categories', 'grid'], ['/admin/users', 'a_users', 'users'], ['/admin/news', 'news', 'news'], ['/admin/banners', 'a_banners', 'image'], ['/admin/pages', 'a_pages', 'file'], ['/admin/settings', 'a_settings', 'sliders']];
 const STATUSES = ['pending', 'approved', 'rejected'];
@@ -161,20 +162,6 @@ async function categories(ctx) {
     </div>`)}`);
 }
 
-async function users(ctx) {
-  const { db, t, form, user } = ctx;
-  if (form) {
-    const id = Number(form.get('id')) || 0;
-    // ადმინის ანგარიში აქედან არ იშლება
-    if (form.get('action') === 'delete' && id !== user.id && await db.prepare('SELECT id FROM users WHERE id=? AND is_admin=0').bind(id).first())
-      await db.batch(['DELETE FROM sessions WHERE user_id=?', 'DELETE FROM photos WHERE company_id IN (SELECT id FROM companies WHERE user_id=?)', 'DELETE FROM logos WHERE company_id IN (SELECT id FROM companies WHERE user_id=?)', 'DELETE FROM companies WHERE user_id=?', 'DELETE FROM users WHERE id=?'].map(q => db.prepare(q).bind(id)));
-    return back(ctx);
-  }
-  const rows = await all(db.prepare('SELECT u.id, u.email, u.is_admin, (SELECT COUNT(*) FROM companies c WHERE c.user_id=u.id) n FROM users u ORDER BY u.id DESC LIMIT 200'));
-  return view(ctx, rows.map(u => html`<div class="panel row"><span>${u.email}${u.is_admin ? ' (admin)' : ''}</span>
-    <div><span class="muted">${t('companies')}: ${u.n}</span> ${u.is_admin ? '' : btn(ctx, { id: u.id }, 'delete', 'delete', true)}</div></div>`));
-}
-
 const PAGES = [
   ['about', ['about_ka', 'about_en']],
   ['contact', ['contact_ka', 'contact_en', 'contact_phone', 'contact_email', 'address_ka', 'address_en']],
@@ -232,7 +219,7 @@ async function settings(ctx) {
 const guard = fn => ctx => ctx.user?.is_admin ? fn(ctx) : notFound(ctx);
 export default {
   '/admin': guard(overview), '/admin/companies': guard(companies), '/admin/categories': guard(categories),
-  '/admin/users': guard(users), '/admin/pages': guard(pages), '/admin/settings': guard(settings),
+  '/admin/users': guard(ctx => adminUsers(ctx, view)), '/admin/users/edit': guard(ctx => adminUserEdit(ctx, view)), '/admin/pages': guard(pages), '/admin/settings': guard(settings),
   '/admin/banners': guard(ctx => adminPromos(ctx, view)), '/admin/banners/edit': guard(ctx => adminPromoEdit(ctx, view)),
   '/admin/news': guard(ctx => adminNews(ctx, view)), '/admin/news/edit': guard(ctx => adminNewsEdit(ctx, view)),
 };
