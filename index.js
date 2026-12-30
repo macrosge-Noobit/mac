@@ -5,7 +5,7 @@ import { html } from './html.js';
 import { migrate } from './db.js';
 import { icon, catIcon } from './icons.js';
 import { registerArt } from './art.js';
-import { hashPassword, verifyPassword, safeEqual, randomHex, tokenHash } from './auth.js';
+import { hashPassword, verifyPassword, safeEqual, randomHex, tokenHash, USERNAME_RE } from './auth.js';
 import { page, redirect, notFound, all, searchForm, card, loc, activePlan, today, tree, catOptions } from './views.js';
 import adminRoutes from './admin.js';
 import { loadPromos, promo, promoImage, promoGo } from './promo.js';
@@ -125,17 +125,20 @@ async function register(ctx) {
   const { db, t, form } = ctx;
   let err = '';
   const email = (form?.get('email') ?? '').trim().toLowerCase();
+  const username = (form?.get('username') ?? '').trim().toLowerCase();
   const phone = (form?.get('phone') ?? '').trim(), address = (form?.get('address') ?? '').trim().replace(/\s+/g, ' ');
   if (form) {
     const pass = form.get('password') ?? '';
     if (await throttled(ctx, 'register')) err = t('too_many');
     else if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email) || email.length > 190 || pass.length < 8 || pass.length > 200) err = t('bad_register');
+    else if (!USERNAME_RE.test(username)) err = t('bad_username');
+    else if (await db.prepare('SELECT 1 FROM users WHERE username=?').bind(username).first()) err = t('username_taken');
     // ტელეფონი: ციფრები, +, ფრჩხილები და ტირე; მინიმუმ 9 ციფრი
     else if (!/^\+?[\d\s()-]{9,20}$/.test(phone) || phone.replace(/\D/g, '').length < 9) err = t('bad_phone');
     else if (address.length < 5 || address.length > 255) err = t('bad_address');
     else {
-      const row = await db.prepare('INSERT OR IGNORE INTO users (email, password, phone, address, created_at) VALUES (?, ?, ?, ?, ?) RETURNING id')
-        .bind(email, await hashPassword(pass), phone, address, Date.now()).first();
+      const row = await db.prepare('INSERT OR IGNORE INTO users (email, username, password, phone, address, created_at) VALUES (?, ?, ?, ?, ?, ?) RETURNING id')
+        .bind(email, username, await hashPassword(pass), phone, address, Date.now()).first();
       if (!row) err = t('email_taken');
       else { await startSession(ctx, row.id); return redirect(ctx, '/edit'); }
     }
@@ -145,6 +148,7 @@ async function register(ctx) {
     <form method="post" class="auth-form"><h1>${t('register')}</h1>
       <p class="muted">${t('have_account')} <a href="/login">${t('login')}</a></p>${notice(err)}
       <label>${t('email')}<input type="email" name="email" autocomplete="email" required value="${email}"></label>
+      <label>${t('username')}<input name="username" autocomplete="username" autocapitalize="none" spellcheck="false" minlength="3" maxlength="30" pattern="[A-Za-z0-9][A-Za-z0-9._\\-]{2,29}" title="${t('username_hint')}" placeholder="${t('username_hint')}" required value="${username}"></label>
       <label>${t('password')}<input type="password" name="password" autocomplete="new-password" minlength="8" maxlength="200" required></label>
       <label>${t('reg_phone')}<input type="tel" name="phone" autocomplete="tel" placeholder="5XX XX XX XX" maxlength="20" required value="${phone}"></label>
       <label>${t('reg_address')}<input name="address" autocomplete="street-address" placeholder="${t('reg_address_hint')}" minlength="5" maxlength="255" required value="${address}"></label>
@@ -158,7 +162,7 @@ async function login(ctx) {
   if (form) {
     if (await throttled(ctx, 'login')) err = t('too_many');
     else {
-      const u = await db.prepare('SELECT * FROM users WHERE email=?').bind((form.get('email') ?? '').trim().toLowerCase()).first();
+      const u = await db.prepare('SELECT * FROM users WHERE email=?1 OR username=?1').bind((form.get('login') ?? '').trim().toLowerCase()).first();
       if (u && await verifyPassword((form.get('password') ?? '').slice(0, 200), u.password)) {
         await startSession(ctx, u.id);
         return redirect(ctx, '/my');
@@ -167,8 +171,8 @@ async function login(ctx) {
     }
   }
   return page(ctx, t('login'), html`<form method="post" class="panel narrow"><h1>${t('login')}</h1>${notice(err)}
-    <label>${t('email')}<input type="email" name="email" required></label>
-    <label>${t('password')}<input type="password" name="password" required></label>
+    <label>${t('login_id')}<input name="login" autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="190" required></label>
+    <label>${t('password')}<input type="password" name="password" autocomplete="current-password" required></label>
     <button class="btn">${t('login')}</button></form>`);
 }
 

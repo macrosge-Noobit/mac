@@ -22,7 +22,7 @@ export default {
         "email": "ელფოსტა",
         "password": "პაროლი (მინ. 8 სიმბოლო)",
         "create_account": "ანგარიშის შექმნა",
-        "bad_login": "ელფოსტა ან პაროლი არასწორია",
+        "bad_login": "ელფოსტა/მეტსახელი ან პაროლი არასწორია",
         "bad_register": "შეიყვანეთ სწორი ელფოსტა და მინიმუმ 8-სიმბოლოიანი პაროლი",
         "email_taken": "ეს ელფოსტა უკვე გამოყენებულია",
         "too_many": "ძალიან ბევრი მცდელობა. სცადეთ მოგვიანებით",
@@ -162,7 +162,7 @@ export default {
         "pr_bad_title": "შეავსეთ დასახელება.",
         "pr_slot_news": "სიახლეების წინა ბანერი",
         "pr_where_news": "მთავარ გვერდზე, სიახლეების ბლოკის წინ (გამყოფად).",
-        "u_search": "ძებნა: ელფოსტა, სახელი, ტელეფონი, მისამართი",
+        "u_search": "ძებნა: ელფოსტა, მეტსახელი, სახელი, ტელეფონი, მისამართი",
         "u_find": "ძებნა",
         "u_name": "სახელი",
         "u_phone": "ტელეფონი",
@@ -181,7 +181,12 @@ export default {
         "reg_address_hint": "ქალაქი, ქუჩა, ნომერი",
         "reg_private": "ტელეფონი და მისამართი საიტზე საჯაროდ არ გამოჩნდება.",
         "bad_phone": "მიუთითეთ სწორი ტელეფონის ნომერი (მინ. 9 ციფრი)",
-        "bad_address": "მიუთითეთ მისამართი (მინ. 5 სიმბოლო)"
+        "bad_address": "მიუთითეთ მისამართი (მინ. 5 სიმბოლო)",
+        "username": "მეტსახელი",
+        "username_hint": "ლათინური ასოები და ციფრები, მინ. 3",
+        "bad_username": "მეტსახელი: 3-30 სიმბოლო, ლათინური ასოები, ციფრები, . _ - (იწყება ასოთი ან ციფრით)",
+        "username_taken": "ეს მეტსახელი დაკავებულია, აირჩიეთ სხვა",
+        "login_id": "ელფოსტა ან მეტსახელი"
     },
     "en": {
         "tagline": "Find Georgian companies in one place",
@@ -206,7 +211,7 @@ export default {
         "email": "Email",
         "password": "Password (min. 8 characters)",
         "create_account": "Create account",
-        "bad_login": "Wrong email or password",
+        "bad_login": "Wrong email/username or password",
         "bad_register": "Enter a valid email and a password of at least 8 characters",
         "email_taken": "This email is already in use",
         "too_many": "Too many attempts. Try again later",
@@ -346,7 +351,7 @@ export default {
         "pr_bad_title": "Enter a name.",
         "pr_slot_news": "Banner before news",
         "pr_where_news": "Home page, right before the news block (as a divider).",
-        "u_search": "Search: email, name, phone, address",
+        "u_search": "Search: email, username, name, phone, address",
         "u_find": "Search",
         "u_name": "Name",
         "u_phone": "Phone",
@@ -365,6 +370,11 @@ export default {
         "reg_address_hint": "City, street, number",
         "reg_private": "Your phone and address are not shown publicly.",
         "bad_phone": "Enter a valid phone number (at least 9 digits)",
-        "bad_address": "Enter your address (at least 5 characters)"
+        "bad_address": "Enter your address (at least 5 characters)",
+        "username": "Username",
+        "username_hint": "Latin letters and digits, min. 3",
+        "bad_username": "Username: 3-30 characters, Latin letters, digits, . _ - (starts with a letter or digit)",
+        "username_taken": "This username is taken, choose another",
+        "login_id": "Email or username"
     }
 };

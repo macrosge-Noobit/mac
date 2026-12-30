@@ -41,11 +41,13 @@ export function migrate(db) {
     ].map(s => db.prepare(s)));
     // ფიქსირებული id: პარალელური გაშვებისას კატეგორიები არ გაორმაგდება
     // არსებულ ბაზას ემატება ახალი სვეტები
-    for (const [table, col, type] of [['companies', 'logo_v', 'INTEGER'], ['categories', 'parent_id', 'INTEGER'], ['companies', 'source', 'TEXT'], ['companies', 'logo_url', 'TEXT'], ['categories', 'icon', 'TEXT'], ['news', 'source', 'TEXT'], ['users', 'name', 'TEXT'], ['users', 'phone', 'TEXT'], ['users', 'address', 'TEXT'], ['users', 'created_at', 'INTEGER'], ['users', 'last_login', 'INTEGER']]) {
+    for (const [table, col, type] of [['companies', 'logo_v', 'INTEGER'], ['categories', 'parent_id', 'INTEGER'], ['companies', 'source', 'TEXT'], ['companies', 'logo_url', 'TEXT'], ['categories', 'icon', 'TEXT'], ['news', 'source', 'TEXT'], ['users', 'name', 'TEXT'], ['users', 'phone', 'TEXT'], ['users', 'address', 'TEXT'], ['users', 'username', 'TEXT'], ['users', 'created_at', 'INTEGER'], ['users', 'last_login', 'INTEGER']]) {
       const cols = (await db.prepare(`PRAGMA table_info(${table})`).all()).results;
       if (!cols.some(c => c.name === col))
         await db.prepare(`ALTER TABLE ${table} ADD COLUMN ${col} ${type}`).run().catch(e => { if (!/duplicate column/i.test(e.message)) throw e; });
     }
+    // მეტსახელი არ მეორდება (ინახება პატარა ასოებით; ძველ ანგარიშებს შეიძლება არ ჰქონდეს)
+    await db.prepare('CREATE UNIQUE INDEX IF NOT EXISTS idx_u_username ON users (username)').run();
     // მხოლოდ ცარიელ ბაზაში: ადმინის მიერ წაშლილი კატეგორია აღარ დაბრუნდეს
     if (!await db.prepare('SELECT 1 FROM categories LIMIT 1').first()) await db.batch(CATS.map((c, i) =>
       db.prepare('INSERT OR IGNORE INTO categories (id, name_ka, name_en) VALUES (?, ?, ?)').bind(i + 1, ...c)));

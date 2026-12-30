@@ -24,3 +24,6 @@ export async function verifyPassword(password, stored) {
 }
 /** ბაზაში ინახება სესიის ტოკენის ჰეში და არა თავად ტოკენი */
 export const tokenHash = async t => hex(await crypto.subtle.digest('SHA-256', enc.encode(t)));
+
+// მეტსახელი: ლათინური ასოები, ციფრები, წერტილი, ტირე, ქვედა ტირე. '@' აკრძალულია, რომ ელფოსტაში არ აირიოს
+export const USERNAME_RE = /^[a-z0-9][a-z0-9._-]{2,29}$/;
