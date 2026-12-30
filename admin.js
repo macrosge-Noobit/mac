@@ -1,12 +1,12 @@
 // ადმინისტრაციული პანელი
 import { html } from './html.js';
-import { icon, catIcon, ICON_KEYS } from './icons.js';
+import { icon, navIcon, catIcon, ICON_KEYS } from './icons.js';
 import { logoImg, removeLogo, fetchLogos } from './logo.js';
 import { page, redirect, notFound, all, loc, activePlan, tree } from './views.js';
 import { adminPromos, adminPromoEdit } from './promo.js';
 import { adminNews, adminNewsEdit } from './news.js';
 
-const TABS = [['/admin', 'a_overview'], ['/admin/companies', 'companies'], ['/admin/categories', 'categories'], ['/admin/users', 'a_users'], ['/admin/news', 'news'], ['/admin/banners', 'a_banners'], ['/admin/pages', 'a_pages'], ['/admin/settings', 'a_settings']];
+const TABS = [['/admin', 'a_overview', 'dashboard'], ['/admin/companies', 'companies', 'building'], ['/admin/categories', 'categories', 'grid'], ['/admin/users', 'a_users', 'users'], ['/admin/news', 'news', 'news'], ['/admin/banners', 'a_banners', 'image'], ['/admin/pages', 'a_pages', 'file'], ['/admin/settings', 'a_settings', 'sliders']];
 const STATUSES = ['pending', 'approved', 'rejected'];
 const PLANS = ['free', 'standard', 'premium'];
 export const SETTING_KEYS = ['tagline_ka', 'tagline_en', 'banner_ka', 'banner_en', 'payment_ka', 'payment_en', 'price_standard', 'price_premium'];
@@ -14,7 +14,7 @@ export const SETTING_KEYS = ['tagline_ka', 'tagline_en', 'banner_ka', 'banner_en
 function view(ctx, body) {
   const { t, url } = ctx;
   return page(ctx, t('admin'), html`<h1>${t('admin')}</h1>
-    <div class="tabs">${TABS.map(([href, key]) => html`<a href="${href}" class="${url.pathname === href || (href !== '/admin' && url.pathname.startsWith(`${href}/`)) ? 'on' : ''}">${t(key)}</a>`)}</div>
+    <div class="tabs">${TABS.map(([href, key, ic]) => html`<a href="${href}" class="${url.pathname === href || (href !== '/admin' && url.pathname.startsWith(`${href}/`)) ? 'on' : ''}">${navIcon(ic)}<span>${t(key)}</span></a>`)}</div>
     ${body}`);
 }
 const btn = (ctx, fields, action, label, danger) => html`<form method="post" class="inline">
