@@ -7,7 +7,7 @@ import { promo } from './promo.js';
 export const today = () => new Date(Date.now() + 4 * 3600e3).toISOString().slice(0, 10); // თბილისის დრო
 export const activePlan = c => (c.plan !== 'free' && c.plan_until >= today()) ? c.plan : 'free';
 // პრემიუმ ბარათის ვარსკვლავი (Lucide star, ISC)
-const star = raw('<svg viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="m12 2 3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01Z"/></svg>');
+export const star = raw('<svg viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="m12 2 3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01Z"/></svg>');
 export const loc = (ctx, row, f) => row[`${f}_${ctx.lang}`] || row[`${f}_ka`] || '';
 
 export function page(ctx, title, body, status = 200) {
@@ -37,7 +37,7 @@ export function layout(ctx, title, body) {
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${title ? `${title} — ` : ''}${config.siteName}</title>
 <meta name="description" content="${t('tagline')}">
-<link rel="stylesheet" href="/assets/style.css?v=31">
+<link rel="stylesheet" href="/assets/style.css?v=32">
 </head><body>
 <header><div class="wrap bar">
   <a class="logo" href="/"><img src="/assets/logo.svg?v=2" alt="" width="46" height="46"><span class="brand"><b>Macros</b><small>${t('brand_sub')}</small></span></a>

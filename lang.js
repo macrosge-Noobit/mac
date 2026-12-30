@@ -191,7 +191,14 @@ export default {
         "pw_mismatch": "პაროლები არ ემთხვევა",
         "pw_toggle": "პაროლის გამოჩენა/დამალვა",
         "login_password": "პაროლი",
-        "brand_sub": "იპოვე კომპანია"
+        "brand_sub": "იპოვე კომპანია",
+        "co_about": "კომპანიის შესახებ",
+        "co_contacts": "საკონტაქტო ინფორმაცია",
+        "co_call": "დარეკვა",
+        "co_write": "წერილის მიწერა",
+        "co_site": "ვებგვერდზე გადასვლა",
+        "co_map": "რუკაზე ნახვა",
+        "co_similar": "მსგავსი კომპანიები"
     },
     "en": {
         "tagline": "Find Georgian companies in one place",
@@ -385,6 +392,13 @@ export default {
         "pw_mismatch": "Passwords do not match",
         "pw_toggle": "Show or hide password",
         "login_password": "Password",
-        "brand_sub": "Find a company"
+        "brand_sub": "Find a company",
+        "co_about": "About the company",
+        "co_contacts": "Contact details",
+        "co_call": "Call",
+        "co_write": "Send email",
+        "co_site": "Visit website",
+        "co_map": "View on map",
+        "co_similar": "Similar companies"
     }
 };

@@ -7,6 +7,7 @@ import { icon, catIcon } from './icons.js';
 import { registerArt } from './art.js';
 import { pwField, pwScript } from './pwfield.js';
 import brandLogo from './brandlogo.js';
+import { companyView } from './companyview.js';
 import { hashPassword, verifyPassword, safeEqual, randomHex, tokenHash, USERNAME_RE } from './auth.js';
 import { page, redirect, notFound, all, searchForm, card, loc, activePlan, today, tree, catOptions } from './views.js';
 import adminRoutes from './admin.js';
@@ -102,25 +103,11 @@ async function search(ctx) {
 
 async function company(ctx) {
   const { db, t, user } = ctx;
-  const c = await db.prepare(`SELECT co.*, c.name_ka cat_ka, c.name_en cat_en, p.id top_id, p.name_ka top_ka, p.name_en top_en FROM companies co
+  const c = await db.prepare(`SELECT co.*, c.icon cat_icon, c.name_ka cat_ka, c.name_en cat_en, p.id top_id, p.name_ka top_ka, p.name_en top_en FROM companies co
     JOIN categories c ON c.id=co.category_id LEFT JOIN categories p ON p.id=c.parent_id WHERE co.id=?`).bind(Number(ctx.url.searchParams.get('id')) || 0).first();
   const own = c && user && (user.is_admin || user.id === c.user_id);
   if (!c || (c.status !== 'approved' && !own)) return notFound(ctx);
-  const plan = activePlan(c);
-  return page(ctx, loc(ctx, c, 'name'), html`<article class="panel">
-    ${logoImg(c)}
-    <h1>${loc(ctx, c, 'name')}</h1>
-    <p class="muted">${c.top_id ? html`<a href="/search?cat=${c.top_id}">${loc(ctx, c, 'top')}</a> › ` : ''}<a href="/search?cat=${c.category_id}">${loc(ctx, c, 'cat')}</a></p>
-    ${c.status !== 'approved' ? notice(t(`status_${c.status}`)) : ''}
-    <dl>
-    ${['tax_id', 'city', 'address', 'phone', 'email'].map(k => c[k] ? html`<dt>${t(k)}</dt><dd>${c[k]}</dd>` : '')}
-    ${c.website && plan !== 'free' && /^https?:\/\//i.test(c.website)
-      ? html`<dt>${t('website')}</dt><dd><a href="${c.website}" rel="noopener nofollow" target="_blank">${c.website}</a></dd>` : ''}
-    </dl>
-    <p style="white-space:pre-line">${loc(ctx, c, 'about')}</p>
-    ${gallery(ctx, await listPhotos(db, c.id))}
-    ${own ? html`<a class="btn" href="/edit?id=${c.id}">${t('edit')}</a> <a class="btn" href="/photos?id=${c.id}">${t('photos')}</a>` : ''}
-  </article>${promo(ctx, 'box')}`);
+  return page(ctx, loc(ctx, c, 'name'), await companyView(ctx, c, await listPhotos(db, c.id), own));
 }
 
 async function register(ctx) {
