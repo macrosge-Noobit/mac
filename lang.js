@@ -162,7 +162,7 @@ export default {
         "pr_bad_title": "შეავსეთ დასახელება.",
         "pr_slot_news": "სიახლეების წინა ბანერი",
         "pr_where_news": "მთავარ გვერდზე, სიახლეების ბლოკის წინ (გამყოფად).",
-        "u_search": "ძებნა: ელფოსტა, სახელი, ტელეფონი",
+        "u_search": "ძებნა: ელფოსტა, სახელი, ტელეფონი, მისამართი",
         "u_find": "ძებნა",
         "u_name": "სახელი",
         "u_phone": "ტელეფონი",
@@ -175,7 +175,13 @@ export default {
         "u_bad_email": "ელფოსტა არასწორია",
         "u_bad_pass": "პაროლი 8-დან 200 სიმბოლომდე უნდა იყოს",
         "u_delete": "მომხმარებლის წაშლა",
-        "u_delete_confirm": "წაიშლება მომხმარებელი და მისი ყველა კომპანია. დარწმუნებული ხართ?"
+        "u_delete_confirm": "წაიშლება მომხმარებელი და მისი ყველა კომპანია. დარწმუნებული ხართ?",
+        "reg_phone": "პირადი ტელეფონი",
+        "reg_address": "ფიზიკური მისამართი",
+        "reg_address_hint": "ქალაქი, ქუჩა, ნომერი",
+        "reg_private": "ტელეფონი და მისამართი საიტზე საჯაროდ არ გამოჩნდება.",
+        "bad_phone": "მიუთითეთ სწორი ტელეფონის ნომერი (მინ. 9 ციფრი)",
+        "bad_address": "მიუთითეთ მისამართი (მინ. 5 სიმბოლო)"
     },
     "en": {
         "tagline": "Find Georgian companies in one place",
@@ -340,7 +346,7 @@ export default {
         "pr_bad_title": "Enter a name.",
         "pr_slot_news": "Banner before news",
         "pr_where_news": "Home page, right before the news block (as a divider).",
-        "u_search": "Search: email, name, phone",
+        "u_search": "Search: email, name, phone, address",
         "u_find": "Search",
         "u_name": "Name",
         "u_phone": "Phone",
@@ -353,6 +359,12 @@ export default {
         "u_bad_email": "Invalid email",
         "u_bad_pass": "Password must be 8 to 200 characters",
         "u_delete": "Delete user",
-        "u_delete_confirm": "The user and all their companies will be deleted. Are you sure?"
+        "u_delete_confirm": "The user and all their companies will be deleted. Are you sure?",
+        "reg_phone": "Personal phone",
+        "reg_address": "Home address",
+        "reg_address_hint": "City, street, number",
+        "reg_private": "Your phone and address are not shown publicly.",
+        "bad_phone": "Enter a valid phone number (at least 9 digits)",
+        "bad_address": "Enter your address (at least 5 characters)"
     }
 };
