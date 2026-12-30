@@ -5,6 +5,7 @@ import { html } from './html.js';
 import { migrate } from './db.js';
 import { icon, catIcon } from './icons.js';
 import { registerArt } from './art.js';
+import { pwField, pwScript } from './pwfield.js';
 import { hashPassword, verifyPassword, safeEqual, randomHex, tokenHash, USERNAME_RE } from './auth.js';
 import { page, redirect, notFound, all, searchForm, card, loc, activePlan, today, tree, catOptions } from './views.js';
 import adminRoutes from './admin.js';
@@ -131,6 +132,7 @@ async function register(ctx) {
     const pass = form.get('password') ?? '';
     if (await throttled(ctx, 'register')) err = t('too_many');
     else if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email) || email.length > 190 || pass.length < 8 || pass.length > 200) err = t('bad_register');
+    else if (form.get('password2') !== pass) err = t('pw_mismatch');
     else if (!USERNAME_RE.test(username)) err = t('bad_username');
     else if (await db.prepare('SELECT 1 FROM users WHERE username=?').bind(username).first()) err = t('username_taken');
     // ტელეფონი: ციფრები, +, ფრჩხილები და ტირე; მინიმუმ 9 ციფრი
@@ -149,11 +151,12 @@ async function register(ctx) {
       <p class="muted">${t('have_account')} <a href="/login">${t('login')}</a></p>${notice(err)}
       <label>${t('email')}<input type="email" name="email" autocomplete="email" required value="${email}"></label>
       <label>${t('username')}<input name="username" autocomplete="username" autocapitalize="none" spellcheck="false" minlength="3" maxlength="30" pattern="[A-Za-z0-9][A-Za-z0-9._\\-]{2,29}" title="${t('username_hint')}" placeholder="${t('username_hint')}" required value="${username}"></label>
-      <label>${t('password')}<input type="password" name="password" autocomplete="new-password" minlength="8" maxlength="200" required></label>
+      ${pwField(ctx, 'password', t('password'), 'autocomplete="new-password" minlength="8" maxlength="200"')}
+      ${pwField(ctx, 'password2', t('password_repeat'), `autocomplete="new-password" minlength="8" maxlength="200" data-mismatch="${t('pw_mismatch')}"`)}
       <label>${t('reg_phone')}<input type="tel" name="phone" autocomplete="tel" placeholder="5XX XX XX XX" maxlength="20" required value="${phone}"></label>
       <label>${t('reg_address')}<input name="address" autocomplete="street-address" placeholder="${t('reg_address_hint')}" minlength="5" maxlength="255" required value="${address}"></label>
       <p class="muted small">${t('reg_private')}</p>
-      <button class="btn pill">${t('create_account')}</button></form></div>`);
+      <button class="btn pill">${t('create_account')}</button></form></div>${pwScript(ctx)}`);
 }
 
 async function login(ctx) {
@@ -172,8 +175,8 @@ async function login(ctx) {
   }
   return page(ctx, t('login'), html`<form method="post" class="panel narrow"><h1>${t('login')}</h1>${notice(err)}
     <label>${t('login_id')}<input name="login" autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="190" required></label>
-    <label>${t('password')}<input type="password" name="password" autocomplete="current-password" required></label>
-    <button class="btn">${t('login')}</button></form>`);
+    ${pwField(ctx, 'password', t('login_password'), 'autocomplete="current-password" maxlength="200"')}
+    <button class="btn">${t('login')}</button></form>${pwScript(ctx)}`);
 }
 
 async function logout(ctx) {

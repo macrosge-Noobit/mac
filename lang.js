@@ -186,7 +186,11 @@ export default {
         "username_hint": "ლათინური ასოები და ციფრები, მინ. 3",
         "bad_username": "მეტსახელი: 3-30 სიმბოლო, ლათინური ასოები, ციფრები, . _ - (იწყება ასოთი ან ციფრით)",
         "username_taken": "ეს მეტსახელი დაკავებულია, აირჩიეთ სხვა",
-        "login_id": "ელფოსტა ან მეტსახელი"
+        "login_id": "ელფოსტა ან მეტსახელი",
+        "password_repeat": "გაიმეორეთ პაროლი",
+        "pw_mismatch": "პაროლები არ ემთხვევა",
+        "pw_toggle": "პაროლის გამოჩენა/დამალვა",
+        "login_password": "პაროლი"
     },
     "en": {
         "tagline": "Find Georgian companies in one place",
@@ -375,6 +379,10 @@ export default {
         "username_hint": "Latin letters and digits, min. 3",
         "bad_username": "Username: 3-30 characters, Latin letters, digits, . _ - (starts with a letter or digit)",
         "username_taken": "This username is taken, choose another",
-        "login_id": "Email or username"
+        "login_id": "Email or username",
+        "password_repeat": "Repeat password",
+        "pw_mismatch": "Passwords do not match",
+        "pw_toggle": "Show or hide password",
+        "login_password": "Password"
     }
 };
