@@ -190,7 +190,8 @@ export default {
         "password_repeat": "გაიმეორეთ პაროლი",
         "pw_mismatch": "პაროლები არ ემთხვევა",
         "pw_toggle": "პაროლის გამოჩენა/დამალვა",
-        "login_password": "პაროლი"
+        "login_password": "პაროლი",
+        "brand_sub": "იპოვე კომპანია"
     },
     "en": {
         "tagline": "Find Georgian companies in one place",
@@ -383,6 +384,7 @@ export default {
         "password_repeat": "Repeat password",
         "pw_mismatch": "Passwords do not match",
         "pw_toggle": "Show or hide password",
-        "login_password": "Password"
+        "login_password": "Password",
+        "brand_sub": "Find a company"
     }
 };
