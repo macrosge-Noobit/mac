@@ -32,7 +32,8 @@ const finder = (ctx, c) => c.source ? html`<p class="finder">${ctx.t('a_finder')
 // სურათი ბრაუზერში მცირდება 192×192-მდე, მთლიანად (მოჭრის გარეშე)
 const iconScript = html`<script>
 (() => {
-  const file = document.querySelector('#nia-file'), form = file.form, out = form.elements.nia_icon, save = form.querySelector('button');
+  document.querySelectorAll('input[data-icon]').forEach(file => {
+  const form = file.form, out = form.elements[file.dataset.icon], save = form.querySelector('button');
   file.addEventListener('change', async () => {
     out.value = ''; save.disabled = true;
     if (!file.files[0]) return;
@@ -44,6 +45,7 @@ const iconScript = html`<script>
       out.value = c.toDataURL('image/webp', 0.85);
       save.disabled = false;
     } catch { alert(file.dataset.bad); }
+  });
   });
 })();
 </script>`;
@@ -185,13 +187,15 @@ async function pages(ctx) {
       ${keys.map(field)}<button class="btn">${t('save')}</button></form></details>`)}`);
 }
 
+const AGENTS = [['nia', 'ნია'], ['taia', 'თაია']];
 async function settings(ctx) {
   const { db, t, form } = ctx;
-  if (form?.has('nia_icon')) {
-    const icon = String(form.get('nia_icon'));
-    if (form.get('action') === 'remove') await db.prepare("DELETE FROM settings WHERE k='nia_icon'").run();
+  const icon_key = AGENTS.map(([id]) => `${id}_icon`).find(k => form?.has(k));
+  if (icon_key) {
+    const icon = String(form.get(icon_key));
+    if (form.get('action') === 'remove') await db.prepare('DELETE FROM settings WHERE k=?').bind(icon_key).run();
     else if (icon.length <= 150000 && ICON_RE.test(icon))
-      await db.prepare("INSERT INTO settings (k, v) VALUES ('nia_icon', ?) ON CONFLICT(k) DO UPDATE SET v=excluded.v").bind(icon).run();
+      await db.prepare('INSERT INTO settings (k, v) VALUES (?, ?) ON CONFLICT(k) DO UPDATE SET v=excluded.v').bind(icon_key, icon).run();
     return redirect(ctx, '/admin/settings?saved=1');
   }
   if (form) {
@@ -206,13 +210,13 @@ async function settings(ctx) {
     <p class="muted">${t('a_blank')}</p>
     ${SETTING_KEYS.map(k => html`<label>${t(`s_${k}`)}<input name="${k}" value="${ctx.settings[k]}" maxlength="500"></label>`)}
     <button class="btn">${t('save')}</button></form>
-    <form method="post" class="panel">
-    <div class="row"><span class="nia">${ctx.settings.nia_icon ? html`<img src="${ctx.settings.nia_icon}" alt="" width="64" height="64">` : ''}ნია</span></div>
-    <label>${t('a_nia_icon')}<input type="file" id="nia-file" accept="image/png,image/jpeg,image/webp" data-bad="${t('logo_bad')}"></label>
-    <input type="hidden" name="nia_icon">
-    <button class="btn" disabled>${t('save')}</button></form>
-    ${ctx.settings.nia_icon ? html`<form method="post" class="panel"><input type="hidden" name="nia_icon" value="">
-      <button class="link danger" name="action" value="remove">${t('delete')}</button></form>` : ''}
+    <div class="agents">${AGENTS.map(([id, name]) => { const key = `${id}_icon`, src = ctx.settings[key]; return html`<form method="post" class="panel agent">
+      <div class="agent-head">${src ? html`<img src="${src}" alt="" width="72" height="72">` : html`<span class="agent-ph">${[...name][0]}</span>`}
+        <div><h2>${name}</h2><p class="muted">${t(`a_${id}_role`)}</p></div></div>
+      <label>${t(`a_${key}`)}<input type="file" data-icon="${key}" accept="image/png,image/jpeg,image/webp" data-bad="${t('logo_bad')}"></label>
+      <input type="hidden" name="${key}">
+      <div class="agent-actions"><button class="btn" disabled>${t('save')}</button>
+        ${src ? html`<button class="link danger" name="action" value="remove">${t('delete')}</button>` : ''}</div></form>`; })}</div>
     ${iconScript}`);
 }
 
