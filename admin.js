@@ -8,15 +8,15 @@ import { adminNews, adminNewsEdit } from './news.js';
 import { adminUsers, adminUserEdit } from './users.js';
 import { adminRatings } from './ratinglog.js';
 
-const TABS = [['/admin', 'a_overview', 'dashboard'], ['/admin/companies', 'companies', 'building'], ['/admin/categories', 'categories', 'grid'], ['/admin/users', 'a_users', 'users'], ['/admin/ratings', 'a_ratings', 'star'], ['/admin/news', 'news', 'news'], ['/admin/banners', 'a_banners', 'image'], ['/admin/pages', 'a_pages', 'file'], ['/admin/settings', 'a_settings', 'sliders']];
+const TABS = [['/admin', 'a_overview', 'dashboard'], ['/admin/companies', 'companies', 'building'], ['/admin/categories', 'categories', 'grid'], ['/admin/users', 'a_users', 'users'], ['/admin/ratings', 'a_ratings', 'star'], ['/admin/banners', 'a_banners', 'image'], ['/admin/pages', 'a_pages', 'file'], ['/admin/settings', 'a_settings', 'sliders']];
 const STATUSES = ['pending', 'approved', 'rejected'];
 export const SETTING_KEYS = ['tagline_ka', 'tagline_en', 'banner_ka', 'banner_en'];
 
 function view(ctx, body) {
   const { t, url } = ctx;
   return page(ctx, t('admin'), html`<h1>${t('admin')}</h1>
-    <div class="tabs">${TABS.map(([href, key, ic]) => href === '/admin/pages' ? html`<details class="tab-drop"><summary class="${url.pathname === href ? 'on' : ''}">${navIcon(ic)}<span>${t(key)}</span></summary>
-      <div class="tab-menu">${PAGES.map(([id]) => html`<a href="/admin/pages?open=${id}" class="${url.searchParams.get('open') === id ? 'cur' : ''}">${t(id)}</a>`)}</div></details>` : html`<a href="${href}" class="${url.pathname === href || (href !== '/admin' && url.pathname.startsWith(`${href}/`)) ? 'on' : ''}">${navIcon(ic)}<span>${t(key)}</span></a>`)}</div>
+    <div class="tabs">${TABS.map(([href, key, ic]) => href === '/admin/pages' ? html`<details class="tab-drop"><summary class="${url.pathname === href || url.pathname.startsWith('/admin/news') ? 'on' : ''}">${navIcon(ic)}<span>${t(key)}</span></summary>
+      <div class="tab-menu">${PAGES.map(([id]) => html`<a href="/admin/pages?open=${id}" class="${url.searchParams.get('open') === id ? 'cur' : ''}">${t(id)}</a>`)}<a href="/admin/news" class="${url.pathname.startsWith('/admin/news') ? 'cur' : ''}">${t('news')}</a></div></details>` : html`<a href="${href}" class="${url.pathname === href || (href !== '/admin' && url.pathname.startsWith(`${href}/`)) ? 'on' : ''}">${navIcon(ic)}<span>${t(key)}</span></a>`)}</div>
     ${body}`);
 }
 const btn = (ctx, fields, action, label, danger) => html`<form method="post" class="inline">
