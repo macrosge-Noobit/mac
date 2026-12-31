@@ -12,7 +12,7 @@ const notice = msg => html`<p class="notice">${msg}</p>`;
 export async function companyView(ctx, c, photos, own) {
   const { db, t } = ctx;
   const plan = activePlan(c), about = loc(ctx, c, 'about');
-  const site = c.website && plan !== 'free' && /^https?:\/\//i.test(c.website) ? c.website : '';
+  const site = c.website && /^https?:\/\//i.test(c.website) ? c.website : '';
   const tel = (c.phone ?? '').split(/[,;\/]/)[0].replace(/(?!^\+)\D/g, '');
   const mail = /^[^@\s?&]+@[^@\s?&]+\.[^@\s?&]+$/.test(c.email ?? '') ? c.email : '';
   const map = c.address ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${c.address}, ${c.city ?? ''}`)}` : '';
