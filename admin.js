@@ -2,15 +2,14 @@
 import { html } from './html.js';
 import { icon, navIcon, catIcon, ICON_KEYS } from './icons.js';
 import { logoImg, removeLogo, fetchLogos } from './logo.js';
-import { page, redirect, notFound, all, loc, activePlan, tree } from './views.js';
+import { page, redirect, notFound, all, loc, tree } from './views.js';
 import { adminPromos, adminPromoEdit } from './promo.js';
 import { adminNews, adminNewsEdit } from './news.js';
 import { adminUsers, adminUserEdit } from './users.js';
 
 const TABS = [['/admin', 'a_overview', 'dashboard'], ['/admin/companies', 'companies', 'building'], ['/admin/categories', 'categories', 'grid'], ['/admin/users', 'a_users', 'users'], ['/admin/news', 'news', 'news'], ['/admin/banners', 'a_banners', 'image'], ['/admin/pages', 'a_pages', 'file'], ['/admin/settings', 'a_settings', 'sliders']];
 const STATUSES = ['pending', 'approved', 'rejected'];
-const PLANS = ['free', 'standard', 'premium'];
-export const SETTING_KEYS = ['tagline_ka', 'tagline_en', 'banner_ka', 'banner_en', 'payment_ka', 'payment_en', 'price_standard', 'price_premium'];
+export const SETTING_KEYS = ['tagline_ka', 'tagline_en', 'banner_ka', 'banner_en'];
 
 function view(ctx, body) {
   const { t, url } = ctx;
@@ -56,30 +55,18 @@ async function overview(ctx) {
   if (form) {
     const id = Number(form.get('id')) || 0, action = form.get('action');
     await setStatus(db, id, action);
-    if (action === 'activate') {
-      const c = await db.prepare('SELECT * FROM companies WHERE id=?').bind(id).first();
-      if (c?.plan_request) {
-        const from = activePlan(c) === c.plan_request ? c.plan_until : ctx.today;
-        await db.prepare("UPDATE companies SET plan=plan_request, plan_until=date(?, '+1 month'), plan_request=NULL WHERE id=?").bind(from, id).run();
-      }
-    }
-    if (action === 'dismiss') await db.prepare('UPDATE companies SET plan_request=NULL WHERE id=?').bind(id).run();
     return back(ctx);
   }
   await fetchLogos(db);
   const n = await db.prepare(`SELECT (SELECT COUNT(*) FROM companies) companies, (SELECT COUNT(*) FROM companies WHERE status='pending') pending,
-    (SELECT COUNT(*) FROM users) users, (SELECT COUNT(*) FROM companies WHERE plan<>'free' AND plan_until>=?) paid`).bind(ctx.today).first();
+    (SELECT COUNT(*) FROM users) users`).first();
   const queue = await all(db.prepare("SELECT * FROM companies WHERE status='pending' ORDER BY id LIMIT 100"));
-  const reqs = await all(db.prepare('SELECT * FROM companies WHERE plan_request IS NOT NULL ORDER BY id LIMIT 100'));
   return view(ctx, html`
-    <div class="stats">${[['companies', n.companies], ['queue', n.pending], ['a_paid', n.paid], ['a_users', n.users]]
+    <div class="stats">${[['companies', n.companies], ['queue', n.pending], ['a_users', n.users]]
       .map(([k, v]) => html`<div class="panel"><p class="price">${v}</p><p class="muted">${t(k)}</p></div>`)}</div>
     <h2>${t('queue')} (${n.pending})</h2>
     ${queue.length ? '' : html`<p class="muted">${t('empty')}</p>`}
-    ${queue.map(c => html`<div class="panel co"><div class="co-top">${logoImg(c)}<div class="co-info"><h3><a href="/company?id=${c.id}">${c.name_ka}</a></h3>${check(ctx, c)}${finder(ctx, c)}</div><div class="co-actions">${btn(ctx, { id: c.id }, 'approve', 'approve')}${btn(ctx, { id: c.id }, 'reject', 'reject')}</div></div></div>`)}
-    <h2>${t('requests')} (${reqs.length})</h2>
-    ${reqs.length ? '' : html`<p class="muted">${t('empty')}</p>`}
-    ${reqs.map(c => html`<div class="panel row"><span>${c.name_ka} — ${t(`plan_${c.plan_request}`)}</span><div>${btn(ctx, { id: c.id }, 'activate', 'activate')}${btn(ctx, { id: c.id }, 'dismiss', 'reject', true)}</div></div>`)}`);
+    ${queue.map(c => html`<div class="panel co"><div class="co-top">${logoImg(c)}<div class="co-info"><h3><a href="/company?id=${c.id}">${c.name_ka}</a></h3>${check(ctx, c)}${finder(ctx, c)}</div><div class="co-actions">${btn(ctx, { id: c.id }, 'approve', 'approve')}${btn(ctx, { id: c.id }, 'reject', 'reject')}</div></div></div>`)}`);
 }
 
 async function companies(ctx) {
@@ -88,12 +75,6 @@ async function companies(ctx) {
     const id = Number(form.get('id')) || 0, action = form.get('action');
     await setStatus(db, id, action);
     if (action === 'delete') { await removeLogo(db, id); await db.prepare('DELETE FROM photos WHERE company_id=?').bind(id).run(); await db.prepare('DELETE FROM ratings WHERE company_id=?').bind(id).run(); await db.prepare('DELETE FROM companies WHERE id=?').bind(id).run(); }
-    if (action === 'plan') {
-      const plan = form.get('plan'), until = form.get('until') ?? '';
-      if (plan === 'free') await db.prepare("UPDATE companies SET plan='free', plan_until=NULL WHERE id=?").bind(id).run();
-      else if (PLANS.includes(plan) && /^\d{4}-\d{2}-\d{2}$/.test(until))
-        await db.prepare('UPDATE companies SET plan=?, plan_until=?, plan_request=NULL WHERE id=?').bind(plan, until, id).run();
-    }
     return back(ctx);
   }
   const s = (url.searchParams.get('q') ?? '').trim().toLowerCase().slice(0, 100);
@@ -112,9 +93,9 @@ async function companies(ctx) {
   const tab = (key, label, count) => html`<a href="/admin/companies${key ? `?status=${key}` : ''}" class="${(status ?? '') === key ? 'on' : ''}">${label} <b>${count}</b></a>`;
   const cats = new Map((await all(db.prepare('SELECT id, name_ka, name_en FROM categories'))).map(x => [x.id, x]));
   const row = c => {
-    const plan = activePlan(c), cat = cats.get(c.category_id);
+    const cat = cats.get(c.category_id);
     return html`<div class="panel adm-co">
-      <div class="adm-top"><span class="pill ${c.status}">${t(`status_${c.status}`)}</span>${plan !== 'free' ? html`<span class="pill plan">${t(`plan_${plan}`)}</span>` : ''}</div>
+      <div class="adm-top"><span class="pill ${c.status}">${t(`status_${c.status}`)}</span></div>
       ${logoImg(c)}
       <div class="adm-body">
         <h3><a href="/company?id=${c.id}">${c.name_ka}</a></h3>
@@ -125,10 +106,7 @@ async function companies(ctx) {
       </div>
       <div class="adm-act">${c.status !== 'approved' ? btn(ctx, { id: c.id }, 'approve', 'approve') : ''}${c.status !== 'rejected' ? btn(ctx, { id: c.id }, 'reject', 'reject') : ''}</div>
       <details class="adm-more"><summary>${t('a_manage')}</summary>
-        <div class="adm-pop"><form method="post" class="adm-plan"><input type="hidden" name="id" value="${c.id}">
-          <select name="plan">${PLANS.map(x => html`<option value="${x}" ${c.plan === x ? 'selected' : ''}>${t(`plan_${x}`)}</option>`)}</select>
-          <input type="date" name="until" value="${c.plan_until}" aria-label="${t('valid_until')}">
-          <button class="btn small" name="action" value="plan">${t('a_set_plan')}</button></form>
+        <div class="adm-pop">
         <div class="adm-links"><a class="btn small ghost" href="/edit?id=${c.id}">${t('edit')}</a><a class="btn small ghost" href="/photos?id=${c.id}">${t('photos')}</a>${btn(ctx, { id: c.id }, 'delete', 'delete', true)}</div></div>
       </details>
     </div>`;
@@ -212,8 +190,7 @@ async function settings(ctx) {
   }
   if (form) {
     await db.batch(SETTING_KEYS.map(k => {
-      let v = (form.get(k) ?? '').trim().slice(0, 500);
-      if (k.startsWith('price_') && !/^\d{1,6}$/.test(v)) v = '';
+      const v = (form.get(k) ?? '').trim().slice(0, 500);
       return db.prepare('INSERT INTO settings (k, v) VALUES (?, ?) ON CONFLICT(k) DO UPDATE SET v=excluded.v').bind(k, v);
     }));
     return redirect(ctx, '/admin/settings?saved=1');
@@ -221,7 +198,7 @@ async function settings(ctx) {
   return view(ctx, html`<form method="post" class="panel">
     ${ctx.url.searchParams.get('saved') ? html`<p class="notice">${t('a_saved')}</p>` : ''}
     <p class="muted">${t('a_blank')}</p>
-    ${SETTING_KEYS.map(k => html`<label>${t(`s_${k}`)}<input name="${k}" value="${ctx.settings[k]}" maxlength="500" ${k.startsWith('price_') ? html`inputmode="numeric"` : ''}></label>`)}
+    ${SETTING_KEYS.map(k => html`<label>${t(`s_${k}`)}<input name="${k}" value="${ctx.settings[k]}" maxlength="500"></label>`)}
     <button class="btn">${t('save')}</button></form>
     <form method="post" class="panel">
     <div class="row"><span class="nia">${ctx.settings.nia_icon ? html`<img src="${ctx.settings.nia_icon}" alt="" width="64" height="64">` : ''}ნია</span></div>

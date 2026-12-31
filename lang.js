@@ -208,7 +208,9 @@ export default {
         "rate_login": "შესაფასებლად შედით ანგარიშზე",
         "rate_own": "საკუთარ კომპანიას ვერ შეაფასებთ",
         "rate_yours": "აირჩიეთ ქულა 1-დან 10-მდე",
-        "rate_mine": "თქვენი ქულა მონიშნულია, შეგიძლიათ შეცვალოთ"
+        "rate_mine": "თქვენი ქულა მონიშნულია, შეგიძლიათ შეცვალოთ",
+        "free_title": "კომპანიის დამატება და შეფასება უფასოა",
+        "free_text": "კომპანიები საიტზე უფასოდ აიტვირთება, ხოლო რეგისტრირებული მომხმარებლები მათ უფასოდ აფასებენ 10-ბალიანი სისტემით."
     },
     "en": {
         "tagline": "Find Georgian companies in one place",
@@ -419,6 +421,8 @@ export default {
         "rate_login": "Log in to rate",
         "rate_own": "You cannot rate your own company",
         "rate_yours": "Choose a score from 1 to 10",
-        "rate_mine": "Your score is highlighted, you can change it"
+        "rate_mine": "Your score is highlighted, you can change it",
+        "free_title": "Adding and rating companies is free",
+        "free_text": "Companies are listed for free, and registered users rate them for free on a 10-point scale."
     }
 };

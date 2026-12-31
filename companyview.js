@@ -3,7 +3,7 @@ import { html } from './html.js';
 import { icon, navIcon, catIcon } from './icons.js';
 import { logoImg } from './logo.js';
 import { gallery } from './photos.js';
-import { card, loc, activePlan, star, all } from './views.js';
+import { card, loc, all } from './views.js';
 import { promo } from './promo.js';
 import { ratingPanel, rateBadge } from './rating.js';
 
@@ -11,13 +11,13 @@ const notice = msg => html`<p class="notice">${msg}</p>`;
 
 export async function companyView(ctx, c, photos, own) {
   const { db, t } = ctx;
-  const plan = activePlan(c), about = loc(ctx, c, 'about');
+  const about = loc(ctx, c, 'about');
   const site = c.website && /^https?:\/\//i.test(c.website) ? c.website : '';
   const tel = (c.phone ?? '').split(/[,;\/]/)[0].replace(/(?!^\+)\D/g, '');
   const mail = /^[^@\s?&]+@[^@\s?&]+\.[^@\s?&]+$/.test(c.email ?? '') ? c.email : '';
   const map = c.address ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${c.address}, ${c.city ?? ''}`)}` : '';
   const similar = await all(db.prepare(`SELECT * FROM companies WHERE status='approved' AND category_id=? AND id<>?
-    ORDER BY CASE WHEN plan='premium' AND plan_until>=? THEN 1 ELSE 0 END DESC, id DESC LIMIT 3`).bind(c.category_id, c.id, ctx.today));
+    ORDER BY id DESC LIMIT 3`).bind(c.category_id, c.id));
 
   const action = (href, ic, label, main, out) => html`<a class="co-act${main ? ' main' : ''}" href="${href}" ${out ? html`target="_blank" rel="noopener nofollow"` : ''}>${ic}<span>${label}</span></a>`;
   const row = (ic, label, value) => value ? html`<li>${ic}<div><small>${label}</small><div>${value}</div></div></li>` : '';
@@ -34,7 +34,7 @@ export async function companyView(ctx, c, photos, own) {
     <div class="co-hero">
       <div class="co-band"></div>
       <div class="co-id">${logoImg(c)}
-        <div><h1>${loc(ctx, c, 'name')}${plan === 'premium' ? html` <span class="co-star" role="img" aria-label="${t('plan_premium')}" title="${t('plan_premium')}">${star}</span>` : ''}</h1>
+        <div><h1>${loc(ctx, c, 'name')}</h1>
           <p class="co-tags">${c.top_id ? html`<a href="/search?cat=${c.top_id}">${loc(ctx, c, 'top')}</a>` : ''}
             <a href="/search?cat=${c.category_id}">${icon(catIcon({ id: c.category_id, icon: c.cat_icon }))}${loc(ctx, c, 'cat')}</a>${c.city ? html`<span>${navIcon('pin')}${c.city}</span>` : ''}${rateBadge(ctx, c, 'co-rate')}</p></div></div>
     </div>

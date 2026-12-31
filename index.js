@@ -1,4 +1,3 @@
-import config from './config.js';
 import T from './lang.js';
 import css from './css.js';
 import { html } from './html.js';
@@ -10,7 +9,7 @@ import brandLogo from './brandlogo.js';
 import { companyView } from './companyview.js';
 import { rate } from './rating.js';
 import { hashPassword, verifyPassword, safeEqual, randomHex, tokenHash, USERNAME_RE } from './auth.js';
-import { page, redirect, notFound, all, searchForm, card, loc, activePlan, today, tree, catOptions } from './views.js';
+import { page, redirect, notFound, all, searchForm, card, loc, today, tree, catOptions } from './views.js';
 import adminRoutes from './admin.js';
 import { loadPromos, promo, promoImage, promoGo } from './promo.js';
 import { newsList, newsPost, newsImage, newsCard, latestNews } from './news.js';
@@ -54,12 +53,12 @@ async function home(ctx) {
   const { db, t } = ctx;
   const cats = await all(db.prepare(`SELECT c.*, COUNT(co.id) n FROM categories c
     LEFT JOIN companies co ON co.category_id=c.id AND co.status='approved' GROUP BY c.id ORDER BY c.id`));
-  const featured = await all(db.prepare("SELECT * FROM companies WHERE status='approved' AND plan='premium' AND plan_until>=? ORDER BY plan_until DESC LIMIT 6").bind(today()));
   const latest = await all(db.prepare("SELECT * FROM companies WHERE status='approved' ORDER BY id DESC LIMIT 6"));
   const news = await latestNews(db);
   return page(ctx, '', html`
     <section class="hero"><h1>${t('tagline')}</h1>${searchForm(ctx, cats, await allCities(db))}</section>
-    ${featured.length ? html`<h2>${t('featured')}</h2><div class="grid">${featured.map(c => card(ctx, c))}</div>` : ''}
+    <section class="free-note"><div><h2>${t('free_title')}</h2><p>${t('free_text')}</p></div>
+      <a class="btn split" href="${ctx.user ? '/edit' : '/register'}"><span class="ico">${icon('plus')}</span><span>${t('add_company')}</span></a></section>
     <h2>${t('categories')}</h2>
     <div class="cats">${tree(cats).map((c, i) => html`<div class="cat k${i % 3}">
       <span class="ico">${icon(catIcon(c))}</span>
@@ -87,10 +86,8 @@ async function search(ctx) {
   const { n } = await db.prepare(`SELECT COUNT(*) n FROM companies WHERE ${w}`).bind(...p).first();
   const pages = Math.max(1, Math.ceil(n / per));
   const cur = Math.min(pages, Math.max(1, parseInt(q.get('page'), 10) || 1));
-  const d = today();
-  const rows = await all(db.prepare(`SELECT * FROM companies WHERE ${w} ORDER BY
-    CASE WHEN plan='premium' AND plan_until>=? THEN 2 WHEN plan='standard' AND plan_until>=? THEN 1 ELSE 0 END DESC, name_ka
-    LIMIT ${per} OFFSET ${(cur - 1) * per}`).bind(...p, d, d));
+  const rows = await all(db.prepare(`SELECT * FROM companies WHERE ${w} ORDER BY name_ka
+    LIMIT ${per} OFFSET ${(cur - 1) * per}`).bind(...p));
   const link = n => { const u = new URL(url); u.searchParams.set('page', n); return u.pathname + u.search; };
   return page(ctx, t('companies'), html`
     ${searchForm(ctx, await allCats(db), await allCities(db))}
@@ -238,34 +235,16 @@ async function edit(ctx) {
 }
 
 async function my(ctx) {
-  const { db, t, user, form, lang } = ctx;
+  const { db, t, user } = ctx;
   if (!user) return redirect(ctx, '/login');
-  if (form && ['standard', 'premium'].includes(form.get('plan'))) {
-    await db.prepare('UPDATE companies SET plan_request=? WHERE id=? AND user_id=?').bind(form.get('plan'), Number(form.get('id')) || 0, user.id).run();
-    return redirect(ctx, '/my');
-  }
   const rows = await all(db.prepare('SELECT * FROM companies WHERE user_id=? ORDER BY id DESC').bind(user.id));
   return page(ctx, t('my_companies'), html`<h1>${t('my_companies')}</h1>
     <p><a class="btn split" href="/edit"><span class="ico">${icon('plus')}</span><span>${t('add_company')}</span></a></p>
     ${rows.length ? '' : html`<p>${t('empty')}</p>`}
-    ${rows.map(c => { const plan = activePlan(c); return html`<div class="panel row">${logoImg(c)}<div class="grow">
+    ${rows.map(c => html`<div class="panel row">${logoImg(c)}<div class="grow">
       <h3><a href="/company?id=${c.id}">${loc(ctx, c, 'name')}</a></h3>
-      <p class="muted">${t(`status_${c.status}`)} · ${t(`plan_${plan}`)}
-        ${plan !== 'free' ? ` · ${t('valid_until')}: ${c.plan_until}` : ''}
-        ${c.plan_request ? ` · ${t('requested')}: ${t(`plan_${c.plan_request}`)}` : ''}</p></div>
-      <form method="post" class="inline"><input type="hidden" name="id" value="${c.id}">
-        <select name="plan"><option value="standard">${t('plan_standard')}</option><option value="premium">${t('plan_premium')}</option></select>
-        <button class="btn small">${t('choose')}</button><a href="/edit?id=${c.id}">${t('edit')}</a><a href="/photos?id=${c.id}">${t('photos')}</a></form></div>`; })}
-    <p class="muted">${ctx.settings[`payment_${lang}`] || config.paymentInfo[lang]}</p>`);
-}
-
-function packages(ctx) {
-  const { t, lang, user } = ctx;
-  return page(ctx, t('packages'), html`<h1>${t('packages')}</h1>
-    <div class="grid">${Object.entries(config.plans).map(([k, def]) => [k, ctx.settings[`price_${k}`] || def]).map(([k, price]) => html`<div class="panel ${k}">
-      <h2>${t(`plan_${k}`)}</h2><p class="price">${price} <small>${t('per_month')}</small></p><p>${t(`f_${k}`)}</p></div>`)}</div>
-    <p>${ctx.settings[`payment_${lang}`] || config.paymentInfo[lang]}</p>
-    <p><a class="btn" href="${user ? '/my' : '/register'}">${t('choose')}</a></p>`);
+      <p class="muted">${t(`status_${c.status}`)}</p></div>
+      <div class="inline"><a href="/edit?id=${c.id}">${t('edit')}</a><a href="/photos?id=${c.id}">${t('photos')}</a></div></div>`)}`);
 }
 
 /** პირველი ადმინი: მუშაობს მხოლოდ SETUP_KEY ცვლადით და სანამ ადმინი არ არსებობს */
@@ -306,7 +285,7 @@ function contact(ctx) {
       ${address ? html`<p><b>${t('address')}:</b> ${address}</p>` : ''}</div>` : ''}`);
 }
 
-const ROUTES = { '/about': about, '/contact': contact, '/': home, '/search': search, '/company': company, '/register': register, '/login': login, '/logout': logout, '/edit': edit, '/my': my, '/packages': packages, '/setup': setup, '/logo': serveLogo, '/photo': servePhoto, '/photos': photosPage, '/news': newsList, '/news/post': newsPost, '/news/image': newsImage, '/promo/img': promoImage, '/promo/go': promoGo, ...adminRoutes };
+const ROUTES = { '/about': about, '/contact': contact, '/': home, '/search': search, '/company': company, '/register': register, '/login': login, '/logout': logout, '/edit': edit, '/my': my, '/packages': ctx => redirect(ctx, '/'), '/setup': setup, '/logo': serveLogo, '/photo': servePhoto, '/photos': photosPage, '/news': newsList, '/news/post': newsPost, '/news/image': newsImage, '/promo/img': promoImage, '/promo/go': promoGo, ...adminRoutes };
 
 export default {
   async fetch(req, env) {

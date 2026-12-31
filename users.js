@@ -2,7 +2,7 @@
 import { html } from './html.js';
 import { recount } from './rating.js';
 import { hashPassword, tokenHash, USERNAME_RE } from './auth.js';
-import { page, redirect, notFound, all, loc, activePlan } from './views.js';
+import { page, redirect, notFound, all, loc } from './views.js';
 
 // თბილისის დრო (UTC+4), ფორმატი: დღე.თვე.წელი საათი:წუთი
 const when = ms => ms ? new Date(ms + 4 * 3600e3).toISOString().replace(/^(\d+)-(\d+)-(\d+)T(\d\d:\d\d).*/, '$3.$2.$1 $4') : '—';
@@ -81,7 +81,7 @@ export async function adminUserEdit(ctx, view) {
     </form>
     <h2>${t('companies')} (${companies.length})</h2>
     ${companies.map(c => html`<div class="panel row"><span><a href="/company?id=${c.id}">${loc(ctx, c, 'name')}</a>
-      <span class="muted">${[t(`status_${c.status}`), t(`plan_${activePlan(c)}`), c.city].filter(Boolean).join(' · ')}</span></span>
+      <span class="muted">${[t(`status_${c.status}`), c.city].filter(Boolean).join(' · ')}</span></span>
       <a class="btn small ghost" href="/edit?id=${c.id}">${t('edit')}</a></div>`)}
     ${u.is_admin ? '' : html`<form method="post" class="inline"><button class="link danger" name="action" value="delete" onclick="return confirm('${t('u_delete_confirm')}')">${t('u_delete')}</button></form>`}`);
 }

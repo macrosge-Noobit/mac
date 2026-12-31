@@ -5,8 +5,7 @@ import { logoImg } from './logo.js';
 import { promo } from './promo.js';
 
 export const today = () => new Date(Date.now() + 4 * 3600e3).toISOString().slice(0, 10); // თბილისის დრო
-export const activePlan = c => (c.plan !== 'free' && c.plan_until >= today()) ? c.plan : 'free';
-// პრემიუმ ბარათის ვარსკვლავი (Lucide star, ISC)
+// შეფასების ვარსკვლავი (Lucide star, ISC)
 export const star = raw('<svg viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="m12 2 3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01Z"/></svg>');
 export const loc = (ctx, row, f) => row[`${f}_${ctx.lang}`] || row[`${f}_ka`] || '';
 
@@ -37,7 +36,7 @@ export function layout(ctx, title, body) {
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${title ? `${title} — ` : ''}${config.siteName}</title>
 <meta name="description" content="${t('tagline')}">
-<link rel="stylesheet" href="/assets/style.css?v=37">
+<link rel="stylesheet" href="/assets/style.css?v=38">
 </head><body>
 <header><div class="wrap bar">
   <a class="logo" href="/"><img src="/assets/logo.svg?v=2" alt="" width="46" height="46"><span class="brand"><b>Macros</b><small>${t('brand_sub')}</small></span></a>
@@ -54,7 +53,7 @@ export function layout(ctx, title, body) {
 <footer><div class="wrap">
   <div class="foot">
     <div><a class="logo" href="/"><img src="/assets/logo.svg?v=2" alt="Macros" width="64" height="64"></a><p>${t('tagline')}</p></div>
-    <nav>${[['/search', 'companies'], ['/news', 'news'], ['/packages', 'packages'], ['/about', 'about'], ['/contact', 'contact']].map(([href, key]) =>
+    <nav>${[['/search', 'companies'], ['/news', 'news'], ['/about', 'about'], ['/contact', 'contact']].map(([href, key]) =>
       html`<a href="${href}" class="${url.pathname === href ? 'on' : ''}">${t(key)}</a>`)}</nav>
   </div>
   <div class="copy">© ${today().slice(0, 4)} ${config.siteName}</div>
@@ -77,10 +76,9 @@ export function searchForm(ctx, cats, cities) {
 }
 
 export function card(ctx, c) {
-  const plan = activePlan(c);
-  return html`<a class="card ${plan}" href="/company?id=${c.id}">${plan === 'premium' ? html`<span class="card-star" role="img" aria-label="${ctx.t('plan_premium')}" title="${ctx.t('plan_premium')}">${star}</span>` : ''}
+  return html`<a class="card" href="/company?id=${c.id}">
   ${logoImg(c)}<div>
-  <h3>${loc(ctx, c, 'name')}${plan === 'standard' ? html` <em>${ctx.t(`plan_${plan}`)}</em>` : ''}</h3>
+  <h3>${loc(ctx, c, 'name')}</h3>
   <p>${c.city}${c.address ? `, ${c.address}` : ''}</p>
   ${c.phone ? html`<p>${c.phone}</p>` : ''}
   ${c.rate_n ? html`<p class="card-rate" title="${ctx.t('co_rating')}">${star}<b>${Number(c.rate_avg).toFixed(1)}</b> (${c.rate_n})</p>` : ''}
