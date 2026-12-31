@@ -114,20 +114,21 @@ async function companies(ctx) {
   const row = c => {
     const plan = activePlan(c), cat = cats.get(c.category_id);
     return html`<div class="panel adm-co">
+      <div class="adm-top"><span class="pill ${c.status}">${t(`status_${c.status}`)}</span>${plan !== 'free' ? html`<span class="pill plan">${t(`plan_${plan}`)}</span>` : ''}</div>
       ${logoImg(c)}
       <div class="adm-body">
-        <h3><a href="/company?id=${c.id}">${c.name_ka}</a>
-          <span class="pill ${c.status}">${t(`status_${c.status}`)}</span>${plan !== 'free' ? html`<span class="pill plan">${t(`plan_${plan}`)}</span>` : ''}</h3>
-        <p class="muted">${[cat && loc(ctx, cat, 'name'), c.city, c.owner].filter(Boolean).join(' · ')}</p>
+        <h3><a href="/company?id=${c.id}">${c.name_ka}</a></h3>
+        <p class="muted">${[cat && loc(ctx, cat, 'name'), c.city].filter(Boolean).join(' · ')}</p>
+        ${c.owner ? html`<p class="muted">${c.owner}</p>` : ''}
         ${check(ctx, c)}
       </div>
       <div class="adm-act">${badge(ctx, c)}${c.status !== 'approved' ? btn(ctx, { id: c.id }, 'approve', 'approve') : ''}${c.status !== 'rejected' ? btn(ctx, { id: c.id }, 'reject', 'reject') : ''}</div>
       <details class="adm-more"><summary>${t('a_manage')}</summary>
-        <div class="co-bar"><form method="post" class="inline"><input type="hidden" name="id" value="${c.id}">
+        <div class="adm-pop"><form method="post" class="adm-plan"><input type="hidden" name="id" value="${c.id}">
           <select name="plan">${PLANS.map(x => html`<option value="${x}" ${c.plan === x ? 'selected' : ''}>${t(`plan_${x}`)}</option>`)}</select>
           <input type="date" name="until" value="${c.plan_until}" aria-label="${t('valid_until')}">
           <button class="btn small" name="action" value="plan">${t('a_set_plan')}</button></form>
-          <div class="co-actions"><a class="btn small ghost" href="/edit?id=${c.id}">${t('edit')}</a><a class="btn small ghost" href="/photos?id=${c.id}">${t('photos')}</a>${btn(ctx, { id: c.id }, 'delete', 'delete', true)}</div></div>
+        <div class="adm-links"><a class="btn small ghost" href="/edit?id=${c.id}">${t('edit')}</a><a class="btn small ghost" href="/photos?id=${c.id}">${t('photos')}</a>${btn(ctx, { id: c.id }, 'delete', 'delete', true)}</div></div>
       </details>
     </div>`;
   };
@@ -137,7 +138,7 @@ async function companies(ctx) {
     <form class="adm-search" method="get">${STATUSES.includes(status) ? html`<input type="hidden" name="status" value="${status}">` : ''}
       <input type="search" name="q" value="${url.searchParams.get('q')}" placeholder="${t('search_ph')}"><button class="btn">${t('search')}</button></form>
     ${s ? html`<p class="muted">${t('found')}: ${n}</p>` : ''}
-    ${rows.length ? rows.map(row) : html`<p class="muted">${t('empty')}</p>`}
+    ${rows.length ? html`<div class="adm-grid">${rows.map(row)}</div>` : html`<p class="muted">${t('empty')}</p>`}
     ${pages > 1 ? html`<p class="pager">${cur > 1 ? html`<a href="${link(cur - 1)}">← ${t('prev')}</a>` : ''}<span>${cur} / ${pages}</span>${cur < pages ? html`<a href="${link(cur + 1)}">${t('next')} →</a>` : ''}</p>` : ''}`);
 }
 
