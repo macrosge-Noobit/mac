@@ -200,7 +200,8 @@ export default {
         "co_map": "რუკაზე ნახვა",
         "co_similar": "მსგავსი კომპანიები",
         "a_manage": "მართვა",
-        "a_all": "ყველა"
+        "a_all": "ყველა",
+        "a_finder": "ინფორმაციის მომძიებელი"
     },
     "en": {
         "tagline": "Find Georgian companies in one place",
@@ -403,6 +404,7 @@ export default {
         "co_map": "View on map",
         "co_similar": "Similar companies",
         "a_manage": "Manage",
-        "a_all": "All"
+        "a_all": "All",
+        "a_finder": "Researched by"
     }
 };

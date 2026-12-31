@@ -22,9 +22,9 @@ const btn = (ctx, fields, action, label, danger) => html`<form method="post" cla
   ${Object.entries(fields).map(([k, v]) => html`<input type="hidden" name="${k}" value="${v}">`)}
   <button class="${danger ? 'link danger' : 'btn small'}" name="action" value="${action}" ${danger ? html`onclick="return confirm('${ctx.t('a_confirm')}')"` : ''}>${ctx.t(label)}</button></form> `;
 // გადასამოწმებლად: საიდენტიფიკაციო კოდი, აგენტის წყარო და საჯარო რეესტრი
-// ნიას ავატარი ბაზაში ინახება (საჯარო კოდში არ არის) და მხოლოდ ადმინს უჩანს
+// ნიას ავატარი ბაზაში ინახება (საჯარო კოდში არ არის)
 const ICON_RE = /^data:image\/(webp|jpeg|png);base64,[A-Za-z0-9+\/]+=*$/;
-const badge = (ctx, c) => c.source ? html`<span class="btn small nia-tag">${ctx.settings.nia_icon ? html`<img src="${ctx.settings.nia_icon}" alt="" width="28" height="28">` : ''}ნია</span> ` : '';
+const finder = (ctx, c) => c.source ? html`<p class="finder">${ctx.t('a_finder')}: <b>ნია</b></p>` : '';
 // სურათი ბრაუზერში მცირდება 192×192-მდე, მთლიანად (მოჭრის გარეშე)
 const iconScript = html`<script>
 (() => {
@@ -76,7 +76,7 @@ async function overview(ctx) {
       .map(([k, v]) => html`<div class="panel"><p class="price">${v}</p><p class="muted">${t(k)}</p></div>`)}</div>
     <h2>${t('queue')} (${n.pending})</h2>
     ${queue.length ? '' : html`<p class="muted">${t('empty')}</p>`}
-    ${queue.map(c => html`<div class="panel co"><div class="co-top">${logoImg(c)}<div class="co-info"><h3><a href="/company?id=${c.id}">${c.name_ka}</a></h3>${check(ctx, c)}</div><div class="co-actions">${badge(ctx, c)}${btn(ctx, { id: c.id }, 'approve', 'approve')}${btn(ctx, { id: c.id }, 'reject', 'reject')}</div></div></div>`)}
+    ${queue.map(c => html`<div class="panel co"><div class="co-top">${logoImg(c)}<div class="co-info"><h3><a href="/company?id=${c.id}">${c.name_ka}</a></h3>${check(ctx, c)}${finder(ctx, c)}</div><div class="co-actions">${btn(ctx, { id: c.id }, 'approve', 'approve')}${btn(ctx, { id: c.id }, 'reject', 'reject')}</div></div></div>`)}
     <h2>${t('requests')} (${reqs.length})</h2>
     ${reqs.length ? '' : html`<p class="muted">${t('empty')}</p>`}
     ${reqs.map(c => html`<div class="panel row"><span>${c.name_ka} — ${t(`plan_${c.plan_request}`)}</span><div>${btn(ctx, { id: c.id }, 'activate', 'activate')}${btn(ctx, { id: c.id }, 'dismiss', 'reject', true)}</div></div>`)}`);
@@ -121,8 +121,9 @@ async function companies(ctx) {
         <p class="muted">${[cat && loc(ctx, cat, 'name'), c.city].filter(Boolean).join(' · ')}</p>
         ${c.owner ? html`<p class="muted">${c.owner}</p>` : ''}
         ${check(ctx, c)}
+        ${finder(ctx, c)}
       </div>
-      <div class="adm-act">${badge(ctx, c)}${c.status !== 'approved' ? btn(ctx, { id: c.id }, 'approve', 'approve') : ''}${c.status !== 'rejected' ? btn(ctx, { id: c.id }, 'reject', 'reject') : ''}</div>
+      <div class="adm-act">${c.status !== 'approved' ? btn(ctx, { id: c.id }, 'approve', 'approve') : ''}${c.status !== 'rejected' ? btn(ctx, { id: c.id }, 'reject', 'reject') : ''}</div>
       <details class="adm-more"><summary>${t('a_manage')}</summary>
         <div class="adm-pop"><form method="post" class="adm-plan"><input type="hidden" name="id" value="${c.id}">
           <select name="plan">${PLANS.map(x => html`<option value="${x}" ${c.plan === x ? 'selected' : ''}>${t(`plan_${x}`)}</option>`)}</select>
