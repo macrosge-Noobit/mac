@@ -42,18 +42,17 @@ export async function companyView(ctx, c, photos, own) {
     <div class="co-cols">
       <div class="co-main">
         ${about ? html`<section class="panel" id="about"><h2>${t('co_about')}</h2><p class="co-text">${about}</p></section>` : ''}
-        <section class="panel" id="contacts"><h2>${t('co_contacts')}</h2><ul class="co-info">${info}</ul></section>
         ${photos.length ? html`<section class="panel" id="photos">${gallery(ctx, photos)}</section>` : ''}
         ${await ratingPanel(ctx, c)}
       </div>
       <aside class="co-side">
-        ${tel || mail || site || map || own ? html`<nav class="panel co-menu">
-          ${tel ? action(`tel:${tel}`, icon('phone'), t('co_call'), true) : ''}
-          ${mail ? action(`mailto:${mail}`, navIcon('mail'), t('co_write')) : ''}
-          ${site ? action(site, navIcon('globe'), t('co_site'), false, true) : ''}
-          ${map ? action(map, navIcon('pin'), t('co_map'), false, true) : ''}
-          ${own ? html`<div class="co-own">${action(`/edit?id=${c.id}`, navIcon('edit'), t('edit'))}${action(`/photos?id=${c.id}`, navIcon('image'), t('photos'))}</div>` : ''}
-        </nav>` : ''}
+        <section class="panel co-contacts" id="contacts"><h2>${t('co_contacts')}</h2><ul class="co-info">${info}</ul>
+          ${site || map || own ? html`<nav class="co-menu">
+            ${site ? action(site, navIcon('globe'), t('co_site'), true, true) : ''}
+            ${map ? action(map, navIcon('pin'), t('co_map'), false, true) : ''}
+            ${own ? html`<div class="co-own">${action(`/edit?id=${c.id}`, navIcon('edit'), t('edit'))}${action(`/photos?id=${c.id}`, navIcon('image'), t('photos'))}</div>` : ''}
+          </nav>` : ''}
+        </section>
         ${promo(ctx, 'box')}
       </aside>
     </div>
