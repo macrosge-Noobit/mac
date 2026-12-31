@@ -201,7 +201,14 @@ export default {
         "co_similar": "მსგავსი კომპანიები",
         "a_manage": "მართვა",
         "a_all": "ყველა",
-        "a_finder": "ინფორმაციის მომძიებელი"
+        "a_finder": "ინფორმაციის მომძიებელი",
+        "co_rating": "შეფასება",
+        "rate_count": "შემფასებელი",
+        "rate_none": "ჯერ არ შეფასებულა",
+        "rate_login": "შესაფასებლად შედით ანგარიშზე",
+        "rate_own": "საკუთარ კომპანიას ვერ შეაფასებთ",
+        "rate_yours": "აირჩიეთ ქულა 1-დან 10-მდე",
+        "rate_mine": "თქვენი ქულა მონიშნულია, შეგიძლიათ შეცვალოთ"
     },
     "en": {
         "tagline": "Find Georgian companies in one place",
@@ -405,6 +412,13 @@ export default {
         "co_similar": "Similar companies",
         "a_manage": "Manage",
         "a_all": "All",
-        "a_finder": "Researched by"
+        "a_finder": "Researched by",
+        "co_rating": "Rating",
+        "rate_count": "ratings",
+        "rate_none": "Not rated yet",
+        "rate_login": "Log in to rate",
+        "rate_own": "You cannot rate your own company",
+        "rate_yours": "Choose a score from 1 to 10",
+        "rate_mine": "Your score is highlighted, you can change it"
     }
 };

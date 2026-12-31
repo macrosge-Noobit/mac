@@ -8,6 +8,7 @@ import { registerArt } from './art.js';
 import { pwField, pwScript } from './pwfield.js';
 import brandLogo from './brandlogo.js';
 import { companyView } from './companyview.js';
+import { rate } from './rating.js';
 import { hashPassword, verifyPassword, safeEqual, randomHex, tokenHash, USERNAME_RE } from './auth.js';
 import { page, redirect, notFound, all, searchForm, card, loc, activePlan, today, tree, catOptions } from './views.js';
 import adminRoutes from './admin.js';
@@ -107,6 +108,7 @@ async function company(ctx) {
     JOIN categories c ON c.id=co.category_id LEFT JOIN categories p ON p.id=c.parent_id WHERE co.id=?`).bind(Number(ctx.url.searchParams.get('id')) || 0).first();
   const own = c && user && (user.is_admin || user.id === c.user_id);
   if (!c || (c.status !== 'approved' && !own)) return notFound(ctx);
+  if (ctx.form) return rate(ctx, c);
   return page(ctx, loc(ctx, c, 'name'), await companyView(ctx, c, await listPhotos(db, c.id), own));
 }
 
@@ -188,6 +190,7 @@ async function edit(ctx) {
     if (id && form.get('action') === 'delete') {
       await removeLogo(db, id);
       await db.prepare('DELETE FROM photos WHERE company_id=?').bind(id).run();
+      await db.prepare('DELETE FROM ratings WHERE company_id=?').bind(id).run();
       await db.prepare('DELETE FROM companies WHERE id=?').bind(id).run();
       return redirect(ctx, '/my');
     }

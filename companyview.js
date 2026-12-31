@@ -5,6 +5,7 @@ import { logoImg } from './logo.js';
 import { gallery } from './photos.js';
 import { card, loc, activePlan, star, all } from './views.js';
 import { promo } from './promo.js';
+import { ratingPanel, rateBadge } from './rating.js';
 
 const notice = msg => html`<p class="notice">${msg}</p>`;
 
@@ -35,7 +36,7 @@ export async function companyView(ctx, c, photos, own) {
       <div class="co-id">${logoImg(c)}
         <div><h1>${loc(ctx, c, 'name')}${plan === 'premium' ? html` <span class="co-star" role="img" aria-label="${t('plan_premium')}" title="${t('plan_premium')}">${star}</span>` : ''}</h1>
           <p class="co-tags">${c.top_id ? html`<a href="/search?cat=${c.top_id}">${loc(ctx, c, 'top')}</a>` : ''}
-            <a href="/search?cat=${c.category_id}">${icon(catIcon({ id: c.category_id, icon: c.cat_icon }))}${loc(ctx, c, 'cat')}</a>${c.city ? html`<span>${navIcon('pin')}${c.city}</span>` : ''}</p></div></div>
+            <a href="/search?cat=${c.category_id}">${icon(catIcon({ id: c.category_id, icon: c.cat_icon }))}${loc(ctx, c, 'cat')}</a>${c.city ? html`<span>${navIcon('pin')}${c.city}</span>` : ''}${rateBadge(ctx, c, 'co-rate')}</p></div></div>
     </div>
     ${c.status !== 'approved' ? notice(t(`status_${c.status}`)) : ''}
     <div class="co-cols">
@@ -43,6 +44,7 @@ export async function companyView(ctx, c, photos, own) {
         ${about ? html`<section class="panel" id="about"><h2>${t('co_about')}</h2><p class="co-text">${about}</p></section>` : ''}
         <section class="panel" id="contacts"><h2>${t('co_contacts')}</h2><ul class="co-info">${info}</ul></section>
         ${photos.length ? html`<section class="panel" id="photos">${gallery(ctx, photos)}</section>` : ''}
+        ${await ratingPanel(ctx, c)}
       </div>
       <aside class="co-side">
         <nav class="panel co-menu">
@@ -50,7 +52,7 @@ export async function companyView(ctx, c, photos, own) {
           ${mail ? action(`mailto:${mail}`, navIcon('mail'), t('co_write')) : ''}
           ${site ? action(site, navIcon('globe'), t('co_site'), false, true) : ''}
           ${map ? action(map, navIcon('pin'), t('co_map'), false, true) : ''}
-          <div class="co-jump">${about ? html`<a href="#about">${t('co_about')}</a>` : ''}<a href="#contacts">${t('co_contacts')}</a>${photos.length ? html`<a href="#photos">${t('photos')}</a>` : ''}</div>
+          <div class="co-jump">${about ? html`<a href="#about">${t('co_about')}</a>` : ''}<a href="#contacts">${t('co_contacts')}</a>${photos.length ? html`<a href="#photos">${t('photos')}</a>` : ''}${c.status === 'approved' ? html`<a href="#rating">${t('co_rating')}</a>` : ''}</div>
           ${own ? html`<div class="co-own">${action(`/edit?id=${c.id}`, navIcon('edit'), t('edit'))}${action(`/photos?id=${c.id}`, navIcon('image'), t('photos'))}</div>` : ''}
         </nav>
         ${promo(ctx, 'box')}

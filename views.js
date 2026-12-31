@@ -37,7 +37,7 @@ export function layout(ctx, title, body) {
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${title ? `${title} — ` : ''}${config.siteName}</title>
 <meta name="description" content="${t('tagline')}">
-<link rel="stylesheet" href="/assets/style.css?v=35">
+<link rel="stylesheet" href="/assets/style.css?v=36">
 </head><body>
 <header><div class="wrap bar">
   <a class="logo" href="/"><img src="/assets/logo.svg?v=2" alt="" width="46" height="46"><span class="brand"><b>Macros</b><small>${t('brand_sub')}</small></span></a>
@@ -83,6 +83,7 @@ export function card(ctx, c) {
   <h3>${loc(ctx, c, 'name')}${plan === 'standard' ? html` <em>${ctx.t(`plan_${plan}`)}</em>` : ''}</h3>
   <p>${c.city}${c.address ? `, ${c.address}` : ''}</p>
   ${c.phone ? html`<p>${c.phone}</p>` : ''}
+  ${c.rate_n ? html`<p class="card-rate" title="${ctx.t('co_rating')}">${star}<b>${Number(c.rate_avg).toFixed(1)}</b> (${c.rate_n})</p>` : ''}
   </div>
 </a>`;
 }

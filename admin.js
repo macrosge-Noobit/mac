@@ -87,7 +87,7 @@ async function companies(ctx) {
   if (form) {
     const id = Number(form.get('id')) || 0, action = form.get('action');
     await setStatus(db, id, action);
-    if (action === 'delete') { await removeLogo(db, id); await db.prepare('DELETE FROM photos WHERE company_id=?').bind(id).run(); await db.prepare('DELETE FROM companies WHERE id=?').bind(id).run(); }
+    if (action === 'delete') { await removeLogo(db, id); await db.prepare('DELETE FROM photos WHERE company_id=?').bind(id).run(); await db.prepare('DELETE FROM ratings WHERE company_id=?').bind(id).run(); await db.prepare('DELETE FROM companies WHERE id=?').bind(id).run(); }
     if (action === 'plan') {
       const plan = form.get('plan'), until = form.get('until') ?? '';
       if (plan === 'free') await db.prepare("UPDATE companies SET plan='free', plan_until=NULL WHERE id=?").bind(id).run();

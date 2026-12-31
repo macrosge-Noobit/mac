@@ -1,5 +1,6 @@
 // ადმინი → მომხმარებლები: სია, ყველა მონაცემი და რედაქტირება
 import { html } from './html.js';
+import { recount } from './rating.js';
 import { hashPassword, tokenHash, USERNAME_RE } from './auth.js';
 import { page, redirect, notFound, all, loc, activePlan } from './views.js';
 
@@ -10,9 +11,11 @@ const when = ms => ms ? new Date(ms + 4 * 3600e3).toISOString().replace(/^(\d+)-
 async function removeUser(ctx, id) {
   const { db, user } = ctx;
   if (id === user.id || !await db.prepare('SELECT id FROM users WHERE id=? AND is_admin=0').bind(id).first()) return;
-  await db.batch(['DELETE FROM sessions WHERE user_id=?', 'DELETE FROM photos WHERE company_id IN (SELECT id FROM companies WHERE user_id=?)',
+  const rated = await all(db.prepare('SELECT company_id FROM ratings WHERE user_id=?').bind(id));
+  await db.batch(['DELETE FROM sessions WHERE user_id=?', 'DELETE FROM ratings WHERE user_id=?', 'DELETE FROM ratings WHERE company_id IN (SELECT id FROM companies WHERE user_id=?)', 'DELETE FROM photos WHERE company_id IN (SELECT id FROM companies WHERE user_id=?)',
     'DELETE FROM logos WHERE company_id IN (SELECT id FROM companies WHERE user_id=?)', 'DELETE FROM companies WHERE user_id=?', 'DELETE FROM users WHERE id=?']
     .map(q => db.prepare(q).bind(id)));
+  if (rated.length) await db.batch(rated.map(r => recount(db, 'id=?', r.company_id)));
 }
 
 export async function adminUsers(ctx, view) {
