@@ -47,14 +47,13 @@ export async function companyView(ctx, c, photos, own) {
         ${await ratingPanel(ctx, c)}
       </div>
       <aside class="co-side">
-        <nav class="panel co-menu">
+        ${tel || mail || site || map || own ? html`<nav class="panel co-menu">
           ${tel ? action(`tel:${tel}`, icon('phone'), t('co_call'), true) : ''}
           ${mail ? action(`mailto:${mail}`, navIcon('mail'), t('co_write')) : ''}
           ${site ? action(site, navIcon('globe'), t('co_site'), false, true) : ''}
           ${map ? action(map, navIcon('pin'), t('co_map'), false, true) : ''}
-          <div class="co-jump">${about ? html`<a href="#about">${t('co_about')}</a>` : ''}<a href="#contacts">${t('co_contacts')}</a>${photos.length ? html`<a href="#photos">${t('photos')}</a>` : ''}${c.status === 'approved' ? html`<a href="#rating">${t('co_rating')}</a>` : ''}</div>
           ${own ? html`<div class="co-own">${action(`/edit?id=${c.id}`, navIcon('edit'), t('edit'))}${action(`/photos?id=${c.id}`, navIcon('image'), t('photos'))}</div>` : ''}
-        </nav>
+        </nav>` : ''}
         ${promo(ctx, 'box')}
       </aside>
     </div>
