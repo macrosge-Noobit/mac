@@ -107,22 +107,37 @@ async function companies(ctx) {
   const cur = Math.min(pages, Math.max(1, parseInt(url.searchParams.get('page'), 10) || 1));
   const rows = await all(db.prepare(`SELECT co.*, u.email owner FROM companies co LEFT JOIN users u ON u.id=co.user_id WHERE ${w} ORDER BY co.id DESC LIMIT ${per} OFFSET ${(cur - 1) * per}`).bind(...p));
   const link = k => { const u = new URL(url); u.searchParams.set('page', k); return u.pathname + u.search; };
+  const counts = Object.fromEntries((await all(db.prepare('SELECT status, COUNT(*) n FROM companies GROUP BY status'))).map(r => [r.status, r.n]));
+  const total = Object.values(counts).reduce((a, b) => a + b, 0);
+  const tab = (key, label, count) => html`<a href="/admin/companies${key ? `?status=${key}` : ''}" class="${(status ?? '') === key ? 'on' : ''}">${label} <b>${count}</b></a>`;
+  const cats = new Map((await all(db.prepare('SELECT id, name_ka, name_en FROM categories'))).map(x => [x.id, x]));
+  const row = c => {
+    const plan = activePlan(c), cat = cats.get(c.category_id);
+    return html`<div class="panel adm-co">
+      ${logoImg(c)}
+      <div class="adm-body">
+        <h3><a href="/company?id=${c.id}">${c.name_ka}</a>
+          <span class="pill ${c.status}">${t(`status_${c.status}`)}</span>${plan !== 'free' ? html`<span class="pill plan">${t(`plan_${plan}`)}</span>` : ''}</h3>
+        <p class="muted">${[cat && loc(ctx, cat, 'name'), c.city, c.owner].filter(Boolean).join(' · ')}</p>
+        ${check(ctx, c)}
+      </div>
+      <div class="adm-act">${badge(ctx, c)}${c.status !== 'approved' ? btn(ctx, { id: c.id }, 'approve', 'approve') : ''}${c.status !== 'rejected' ? btn(ctx, { id: c.id }, 'reject', 'reject') : ''}</div>
+      <details class="adm-more"><summary>${t('a_manage')}</summary>
+        <div class="co-bar"><form method="post" class="inline"><input type="hidden" name="id" value="${c.id}">
+          <select name="plan">${PLANS.map(x => html`<option value="${x}" ${c.plan === x ? 'selected' : ''}>${t(`plan_${x}`)}</option>`)}</select>
+          <input type="date" name="until" value="${c.plan_until}" aria-label="${t('valid_until')}">
+          <button class="btn small" name="action" value="plan">${t('a_set_plan')}</button></form>
+          <div class="co-actions"><a class="btn small ghost" href="/edit?id=${c.id}">${t('edit')}</a><a class="btn small ghost" href="/photos?id=${c.id}">${t('photos')}</a>${btn(ctx, { id: c.id }, 'delete', 'delete', true)}</div></div>
+      </details>
+    </div>`;
+  };
   return view(ctx, html`
-    <p><a class="btn split" href="/edit"><span class="ico">${icon('plus')}</span><span>${t('add_company')}</span></a></p>
-    <form class="search" method="get"><input name="q" value="${url.searchParams.get('q')}" placeholder="${t('search_ph')}">
-      <select name="status"><option value="">${t('a_all_statuses')}</option>${STATUSES.map(x => html`<option value="${x}" ${status === x ? 'selected' : ''}>${t(`status_${x}`)}</option>`)}</select>
-      <button class="btn">${t('search')}</button></form>
-    <p class="muted">${t('found')}: ${n}</p>
-    ${rows.map(c => html`<div class="panel co">
-      <div class="co-top">${logoImg(c)}<div class="co-info"><h3><a href="/company?id=${c.id}">${c.name_ka}</a></h3>
-        <p class="muted">${[t(`status_${c.status}`), t(`plan_${activePlan(c)}`), c.city, c.owner].filter(Boolean).join(' · ')}</p>${check(ctx, c)}</div>
-        <div class="co-actions">${badge(ctx, c)}${c.status !== 'approved' ? btn(ctx, { id: c.id }, 'approve', 'approve') : ''}${c.status !== 'rejected' ? btn(ctx, { id: c.id }, 'reject', 'reject') : ''}</div></div>
-      <div class="co-bar"><form method="post" class="inline"><input type="hidden" name="id" value="${c.id}">
-        <select name="plan">${PLANS.map(x => html`<option value="${x}" ${c.plan === x ? 'selected' : ''}>${t(`plan_${x}`)}</option>`)}</select>
-        <input type="date" name="until" value="${c.plan_until}" aria-label="${t('valid_until')}">
-        <button class="btn small" name="action" value="plan">${t('a_set_plan')}</button></form>
-        <div class="co-actions"><a class="btn small ghost" href="/edit?id=${c.id}">${t('edit')}</a><a class="btn small ghost" href="/photos?id=${c.id}">${t('photos')}</a>${btn(ctx, { id: c.id }, 'delete', 'delete', true)}</div></div>
-    </div>`)}
+    <div class="adm-head"><div class="chips">${tab('', t('a_all'), total)}${STATUSES.map(x => tab(x, t(`status_${x}`), counts[x] ?? 0))}</div>
+      <a class="btn split" href="/edit"><span class="ico">${icon('plus')}</span><span>${t('add_company')}</span></a></div>
+    <form class="adm-search" method="get">${STATUSES.includes(status) ? html`<input type="hidden" name="status" value="${status}">` : ''}
+      <input type="search" name="q" value="${url.searchParams.get('q')}" placeholder="${t('search_ph')}"><button class="btn">${t('search')}</button></form>
+    ${s ? html`<p class="muted">${t('found')}: ${n}</p>` : ''}
+    ${rows.length ? rows.map(row) : html`<p class="muted">${t('empty')}</p>`}
     ${pages > 1 ? html`<p class="pager">${cur > 1 ? html`<a href="${link(cur - 1)}">← ${t('prev')}</a>` : ''}<span>${cur} / ${pages}</span>${cur < pages ? html`<a href="${link(cur + 1)}">${t('next')} →</a>` : ''}</p>` : ''}`);
 }
 

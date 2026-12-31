@@ -198,7 +198,9 @@ export default {
         "co_write": "წერილის მიწერა",
         "co_site": "ვებგვერდზე გადასვლა",
         "co_map": "რუკაზე ნახვა",
-        "co_similar": "მსგავსი კომპანიები"
+        "co_similar": "მსგავსი კომპანიები",
+        "a_manage": "მართვა",
+        "a_all": "ყველა"
     },
     "en": {
         "tagline": "Find Georgian companies in one place",
@@ -399,6 +401,8 @@ export default {
         "co_write": "Send email",
         "co_site": "Visit website",
         "co_map": "View on map",
-        "co_similar": "Similar companies"
+        "co_similar": "Similar companies",
+        "a_manage": "Manage",
+        "a_all": "All"
     }
 };
