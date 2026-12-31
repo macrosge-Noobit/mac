@@ -47,8 +47,7 @@ export async function companyView(ctx, c, photos, own) {
       </div>
       <aside class="co-side">
         <section class="panel co-contacts" id="contacts"><h2>${t('co_contacts')}</h2><ul class="co-info">${info}</ul>
-          ${site || map || own ? html`<nav class="co-menu">
-            ${site ? action(site, navIcon('globe'), t('co_site'), true, true) : ''}
+          ${map || own ? html`<nav class="co-menu">
             ${map ? action(map, navIcon('pin'), t('co_map'), false, true) : ''}
             ${own ? html`<div class="co-own">${action(`/edit?id=${c.id}`, navIcon('edit'), t('edit'))}${action(`/photos?id=${c.id}`, navIcon('image'), t('photos'))}</div>` : ''}
           </nav>` : ''}
