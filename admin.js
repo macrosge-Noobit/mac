@@ -15,7 +15,8 @@ export const SETTING_KEYS = ['tagline_ka', 'tagline_en', 'banner_ka', 'banner_en
 function view(ctx, body) {
   const { t, url } = ctx;
   return page(ctx, t('admin'), html`<h1>${t('admin')}</h1>
-    <div class="tabs">${TABS.map(([href, key, ic]) => html`<a href="${href}" class="${url.pathname === href || (href !== '/admin' && url.pathname.startsWith(`${href}/`)) ? 'on' : ''}">${navIcon(ic)}<span>${t(key)}</span></a>`)}</div>
+    <div class="tabs">${TABS.map(([href, key, ic]) => href === '/admin/pages' ? html`<details class="tab-drop"><summary class="${url.pathname === href ? 'on' : ''}">${navIcon(ic)}<span>${t(key)}</span></summary>
+      <div class="tab-menu">${PAGES.map(([id]) => html`<a href="/admin/pages?open=${id}" class="${url.searchParams.get('open') === id ? 'cur' : ''}">${t(id)}</a>`)}</div></details>` : html`<a href="${href}" class="${url.pathname === href || (href !== '/admin' && url.pathname.startsWith(`${href}/`)) ? 'on' : ''}">${navIcon(ic)}<span>${t(key)}</span></a>`)}</div>
     ${body}`);
 }
 const btn = (ctx, fields, action, label, danger) => html`<form method="post" class="inline">
@@ -170,14 +171,15 @@ async function pages(ctx) {
     const keys = PAGES.find(([id]) => id === form.get('page'))?.[1] ?? [];
     if (keys.length) await db.batch(keys.map(k => db.prepare('INSERT INTO settings (k, v) VALUES (?, ?) ON CONFLICT(k) DO UPDATE SET v=excluded.v')
       .bind(k, (form.get(k) ?? '').replace(/\r\n/g, '\n').trim().slice(0, LONG.includes(k) ? 5000 : 200))));
-    return redirect(ctx, '/admin/pages?saved=1');
+    return redirect(ctx, `/admin/pages?saved=1${keys.length ? `&open=${form.get('page')}` : ''}`);
   }
   const field = k => html`<label>${t(`s_${k}`)}${LONG.includes(k)
     ? html`<textarea name="${k}" rows="6" maxlength="5000">${ctx.settings[k]}</textarea>`
     : html`<input name="${k}" value="${ctx.settings[k]}" maxlength="200">`}</label>`;
   return view(ctx, html`${ctx.url.searchParams.get('saved') ? html`<p class="notice">${t('a_saved')}</p>` : ''}
-    ${PAGES.map(([id, keys]) => html`<form method="post" class="panel"><h2>${t(id)}</h2><input type="hidden" name="page" value="${id}">
-      ${keys.map(field)}<button class="btn">${t('save')}</button></form>`)}`);
+    ${PAGES.filter(([id]) => !ctx.url.searchParams.get('open') || ctx.url.searchParams.get('open') === id).map(([id, keys]) => html`<details class="panel pg" ${ctx.url.searchParams.get('open') === id ? 'open' : ''}><summary>${navIcon(id === 'about' ? 'file' : 'mail')}<span>${t(id)}</span></summary>
+      <form method="post"><input type="hidden" name="page" value="${id}">
+      ${keys.map(field)}<button class="btn">${t('save')}</button></form></details>`)}`);
 }
 
 async function settings(ctx) {
