@@ -192,7 +192,7 @@ async function edit(ctx) {
     if (id && form.get('action') === 'delete') {
       await removeLogo(db, id);
       await db.prepare('DELETE FROM photos WHERE company_id=?').bind(id).run();
-      await db.prepare('DELETE FROM ratings WHERE company_id=?').bind(id).run();
+      await db.prepare('DELETE FROM ratings WHERE company_id=?').bind(id).run(); await db.prepare('DELETE FROM rating_log WHERE company_id=?').bind(id).run();
       await db.prepare('DELETE FROM companies WHERE id=?').bind(id).run();
       return redirect(ctx, '/my');
     }

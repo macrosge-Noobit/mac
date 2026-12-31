@@ -11,6 +11,10 @@ export async function rate(ctx, c) {
   const { db, user, form } = ctx, score = String(form.get('score') ?? '');
   if (!user) return redirect(ctx, '/login');
   if (c.status === 'approved' && user.id !== c.user_id && /^([1-9]|10)$/.test(score)) await db.batch([
+    // იგივე ქულაზე ხელახლა დაჭერა ჟურნალში არ იწერება
+    db.prepare(`INSERT INTO rating_log (company_id, user_id, score, prev, ts)
+      SELECT ?1, ?2, ?3, (SELECT score FROM ratings WHERE company_id=?1 AND user_id=?2), ?4
+      WHERE NOT EXISTS (SELECT 1 FROM ratings WHERE company_id=?1 AND user_id=?2 AND score=?3)`).bind(c.id, user.id, Number(score), Date.now()),
     db.prepare('INSERT INTO ratings (company_id, user_id, score, ts) VALUES (?, ?, ?, ?) ON CONFLICT(company_id, user_id) DO UPDATE SET score=excluded.score, ts=excluded.ts')
       .bind(c.id, user.id, Number(score), Date.now()),
     recount(db, 'id=?', c.id),

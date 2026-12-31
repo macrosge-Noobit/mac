@@ -218,7 +218,15 @@ export default {
         "free_s2": "დაამატეთ კომპანია",
         "free_s2_d": "გამოჩნდება შემოწმების შემდეგ",
         "free_s3": "შეაფასეთ",
-        "free_s3_d": "1-დან 10-მდე ქულით"
+        "free_s3_d": "1-დან 10-მდე ქულით",
+        "a_ratings": "შეფასებები",
+        "rl_search": "მომხმარებელი ან კომპანია",
+        "rl_total": "ჩანაწერები",
+        "rl_date": "თარიღი",
+        "rl_who": "ვინ შეაფასა",
+        "rl_company": "ვის შეაფასა",
+        "rl_owner": "პატრონი",
+        "rl_score": "ქულა"
     },
     "en": {
         "tagline": "Find Georgian companies in one place",
@@ -439,6 +447,14 @@ export default {
         "free_s2": "Add your company",
         "free_s2_d": "Published after review",
         "free_s3": "Rate",
-        "free_s3_d": "With a score from 1 to 10"
+        "free_s3_d": "With a score from 1 to 10",
+        "a_ratings": "Ratings",
+        "rl_search": "User or company",
+        "rl_total": "Entries",
+        "rl_date": "Date",
+        "rl_who": "Rated by",
+        "rl_company": "Company",
+        "rl_owner": "Owner",
+        "rl_score": "Score"
     }
 };

@@ -38,6 +38,7 @@ export function migrate(db) {
       `CREATE TABLE IF NOT EXISTS photos (id INTEGER PRIMARY KEY, company_id INTEGER NOT NULL, type TEXT NOT NULL, data BLOB NOT NULL)`,
       `CREATE INDEX IF NOT EXISTS idx_photos ON photos (company_id)`,
       `CREATE TABLE IF NOT EXISTS ratings (company_id INTEGER NOT NULL, user_id INTEGER NOT NULL, score INTEGER NOT NULL, ts INTEGER NOT NULL, PRIMARY KEY (company_id, user_id))`,
+      `CREATE TABLE IF NOT EXISTS rating_log (id INTEGER PRIMARY KEY, company_id INTEGER NOT NULL, user_id INTEGER NOT NULL, score INTEGER NOT NULL, prev INTEGER, ts INTEGER NOT NULL)`,
       `CREATE INDEX IF NOT EXISTS idx_c_list ON companies (status, category_id)`,
     ].map(s => db.prepare(s)));
     // ფიქსირებული id: პარალელური გაშვებისას კატეგორიები არ გაორმაგდება
@@ -52,6 +53,8 @@ export function migrate(db) {
     // მხოლოდ ცარიელ ბაზაში: ადმინის მიერ წაშლილი კატეგორია აღარ დაბრუნდეს
     if (!await db.prepare('SELECT 1 FROM categories LIMIT 1').first()) await db.batch(CATS.map((c, i) =>
       db.prepare('INSERT OR IGNORE INTO categories (id, name_ka, name_en) VALUES (?, ?, ?)').bind(i + 1, ...c)));
+    // ჟურნალამდე დაწერილი ქულებიც ჩანს
+    await db.prepare('INSERT INTO rating_log (company_id, user_id, score, ts) SELECT company_id, user_id, score, ts FROM ratings WHERE NOT EXISTS (SELECT 1 FROM rating_log)').run();
     await importDrafts(db, drafts);
     await importNews(db, newsDrafts);
   })().catch(e => { ready = undefined; throw e; });

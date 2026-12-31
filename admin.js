@@ -6,8 +6,9 @@ import { page, redirect, notFound, all, loc, tree } from './views.js';
 import { adminPromos, adminPromoEdit } from './promo.js';
 import { adminNews, adminNewsEdit } from './news.js';
 import { adminUsers, adminUserEdit } from './users.js';
+import { adminRatings } from './ratinglog.js';
 
-const TABS = [['/admin', 'a_overview', 'dashboard'], ['/admin/companies', 'companies', 'building'], ['/admin/categories', 'categories', 'grid'], ['/admin/users', 'a_users', 'users'], ['/admin/news', 'news', 'news'], ['/admin/banners', 'a_banners', 'image'], ['/admin/pages', 'a_pages', 'file'], ['/admin/settings', 'a_settings', 'sliders']];
+const TABS = [['/admin', 'a_overview', 'dashboard'], ['/admin/companies', 'companies', 'building'], ['/admin/categories', 'categories', 'grid'], ['/admin/users', 'a_users', 'users'], ['/admin/ratings', 'a_ratings', 'star'], ['/admin/news', 'news', 'news'], ['/admin/banners', 'a_banners', 'image'], ['/admin/pages', 'a_pages', 'file'], ['/admin/settings', 'a_settings', 'sliders']];
 const STATUSES = ['pending', 'approved', 'rejected'];
 export const SETTING_KEYS = ['tagline_ka', 'tagline_en', 'banner_ka', 'banner_en'];
 
@@ -74,7 +75,7 @@ async function companies(ctx) {
   if (form) {
     const id = Number(form.get('id')) || 0, action = form.get('action');
     await setStatus(db, id, action);
-    if (action === 'delete') { await removeLogo(db, id); await db.prepare('DELETE FROM photos WHERE company_id=?').bind(id).run(); await db.prepare('DELETE FROM ratings WHERE company_id=?').bind(id).run(); await db.prepare('DELETE FROM companies WHERE id=?').bind(id).run(); }
+    if (action === 'delete') { await removeLogo(db, id); await db.prepare('DELETE FROM photos WHERE company_id=?').bind(id).run(); await db.prepare('DELETE FROM ratings WHERE company_id=?').bind(id).run(); await db.prepare('DELETE FROM rating_log WHERE company_id=?').bind(id).run(); await db.prepare('DELETE FROM companies WHERE id=?').bind(id).run(); }
     return back(ctx);
   }
   const s = (url.searchParams.get('q') ?? '').trim().toLowerCase().slice(0, 100);
@@ -213,7 +214,7 @@ async function settings(ctx) {
 const guard = fn => ctx => ctx.user?.is_admin ? fn(ctx) : notFound(ctx);
 export default {
   '/admin': guard(overview), '/admin/companies': guard(companies), '/admin/categories': guard(categories),
-  '/admin/users': guard(ctx => adminUsers(ctx, view)), '/admin/users/edit': guard(ctx => adminUserEdit(ctx, view)), '/admin/pages': guard(pages), '/admin/settings': guard(settings),
+  '/admin/users': guard(ctx => adminUsers(ctx, view)), '/admin/users/edit': guard(ctx => adminUserEdit(ctx, view)), '/admin/ratings': guard(ctx => adminRatings(ctx, view)), '/admin/pages': guard(pages), '/admin/settings': guard(settings),
   '/admin/banners': guard(ctx => adminPromos(ctx, view)), '/admin/banners/edit': guard(ctx => adminPromoEdit(ctx, view)),
   '/admin/news': guard(ctx => adminNews(ctx, view)), '/admin/news/edit': guard(ctx => adminNewsEdit(ctx, view)),
 };
