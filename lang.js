@@ -210,7 +210,15 @@ export default {
         "rate_yours": "აირჩიეთ ქულა 1-დან 10-მდე",
         "rate_mine": "თქვენი ქულა მონიშნულია, შეგიძლიათ შეცვალოთ",
         "free_title": "კომპანიის დამატება და შეფასება უფასოა",
-        "free_text": "კომპანიები საიტზე უფასოდ აიტვირთება, ხოლო რეგისტრირებული მომხმარებლები მათ უფასოდ აფასებენ 10-ბალიანი სისტემით."
+        "free_text": "შექმენით კომპანიის გვერდი, გახდით ხილვადი და მიიღეთ მომხმარებლების შეფასება.",
+        "free_tag": "სრულიად უფასო",
+        "free_browse": "კომპანიების ნახვა",
+        "free_s1": "შექმენით ანგარიში",
+        "free_s1_d": "რეგისტრაცია რამდენიმე წუთში",
+        "free_s2": "დაამატეთ კომპანია",
+        "free_s2_d": "გამოჩნდება შემოწმების შემდეგ",
+        "free_s3": "შეაფასეთ",
+        "free_s3_d": "1-დან 10-მდე ქულით"
     },
     "en": {
         "tagline": "Find Georgian companies in one place",
@@ -423,6 +431,14 @@ export default {
         "rate_yours": "Choose a score from 1 to 10",
         "rate_mine": "Your score is highlighted, you can change it",
         "free_title": "Adding and rating companies is free",
-        "free_text": "Companies are listed for free, and registered users rate them for free on a 10-point scale."
+        "free_text": "Create a company page, get found and receive ratings from users.",
+        "free_tag": "Completely free",
+        "free_browse": "Browse companies",
+        "free_s1": "Create an account",
+        "free_s1_d": "Sign up in a few minutes",
+        "free_s2": "Add your company",
+        "free_s2_d": "Published after review",
+        "free_s3": "Rate",
+        "free_s3_d": "With a score from 1 to 10"
     }
 };

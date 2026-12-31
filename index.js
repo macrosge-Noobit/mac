@@ -2,14 +2,14 @@ import T from './lang.js';
 import css from './css.js';
 import { html } from './html.js';
 import { migrate } from './db.js';
-import { icon, catIcon } from './icons.js';
+import { icon, navIcon, catIcon } from './icons.js';
 import { registerArt } from './art.js';
 import { pwField, pwScript } from './pwfield.js';
 import brandLogo from './brandlogo.js';
 import { companyView } from './companyview.js';
 import { rate } from './rating.js';
 import { hashPassword, verifyPassword, safeEqual, randomHex, tokenHash, USERNAME_RE } from './auth.js';
-import { page, redirect, notFound, all, searchForm, card, loc, today, tree, catOptions } from './views.js';
+import { page, redirect, notFound, all, searchForm, card, loc, today, tree, catOptions, star } from './views.js';
 import adminRoutes from './admin.js';
 import { loadPromos, promo, promoImage, promoGo } from './promo.js';
 import { newsList, newsPost, newsImage, newsCard, latestNews } from './news.js';
@@ -57,8 +57,13 @@ async function home(ctx) {
   const news = await latestNews(db);
   return page(ctx, '', html`
     <section class="hero"><h1>${t('tagline')}</h1>${searchForm(ctx, cats, await allCities(db))}</section>
-    <section class="free-note"><div><h2>${t('free_title')}</h2><p>${t('free_text')}</p></div>
-      <a class="btn split" href="${ctx.user ? '/edit' : '/register'}"><span class="ico">${icon('plus')}</span><span>${t('add_company')}</span></a></section>
+    <section class="free-note">
+      <div class="free-head"><div><span class="free-tag">${t('free_tag')}</span><h2>${t('free_title')}</h2><p>${t('free_text')}</p></div>
+        <div class="free-btns"><a class="free-btn" href="${ctx.user ? '/edit' : '/register'}">${icon('plus')}<span>${t('add_company')}</span></a>
+          <a class="free-btn ghost" href="/search">${t('free_browse')}</a></div></div>
+      <ol class="free-steps">${[['users', 'free_s1'], ['building', 'free_s2'], ['star', 'free_s3']].map(([ic, k]) => html`<li>
+        <span class="free-ico">${ic === 'star' ? star : navIcon(ic)}</span><div><b>${t(k)}</b><small>${t(`${k}_d`)}</small></div></li>`)}</ol>
+    </section>
     <h2>${t('categories')}</h2>
     <div class="cats">${tree(cats).map((c, i) => html`<div class="cat k${i % 3}">
       <span class="ico">${icon(catIcon(c))}</span>
