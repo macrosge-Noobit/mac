@@ -9,6 +9,8 @@ import { icon } from './icons.js';
 // თბილისის დრო (UTC+4), ფორმატი: დღე.თვე.წელი საათი:წუთი
 const when = ms => ms ? new Date(ms + 4 * 3600e3).toISOString().replace(/^(\d+)-(\d+)-(\d+)T(\d\d:\d\d).*/, '$3.$2.$1 $4') : '—';
 
+const initial = title => [...title.replace(/^@/, '')][0].toUpperCase();
+
 // კომპანიები, ლოგოები, ფოტოები და სესიები მომხმარებელთან ერთად იშლება; ადმინის ანგარიში არ იშლება
 async function removeUser(ctx, id) {
   const { db, user } = ctx;
@@ -30,10 +32,25 @@ export async function adminUsers(ctx, view) {
   const like = `%${q.replace(/[\\%_]/g, '\\$&')}%`;
   const rows = await all(db.prepare(`SELECT u.id, u.email, u.username, u.name, u.phone, u.address, u.is_admin, (SELECT COUNT(*) FROM companies c WHERE c.user_id=u.id) n FROM users u
     ${q ? `WHERE u.email LIKE ?1 ESCAPE '\\' OR u.username LIKE ?1 ESCAPE '\\' OR u.name LIKE ?1 ESCAPE '\\' OR u.phone LIKE ?1 ESCAPE '\\' OR u.address LIKE ?1 ESCAPE '\\'` : ''} ORDER BY u.id DESC LIMIT 200`).bind(...(q ? [like] : [])));
-  return view(ctx, html`<form class="row"><input type="search" name="q" value="${q}" placeholder="${t('u_search')}" class="grow"><button class="btn">${t('u_find')}</button></form>
-    ${rows.map(u => html`<div class="panel row"><span><a href="/admin/users/edit?id=${u.id}">${u.email}</a>${u.is_admin ? ' (admin)' : ''}
-      <span class="muted">${[u.username && `@${u.username}`, u.name, u.phone, u.address].filter(Boolean).join(' · ')}</span></span>
-      <div><span class="muted">${t('companies')}: ${u.n}</span> <a class="btn small ghost" href="/admin/users/edit?id=${u.id}">${t('edit')}</a></div></div>`)}`);
+  const card = u => {
+    const title = u.name || (u.username ? `@${u.username}` : u.email.split('@')[0]);
+    const href = `/admin/users/edit?id=${u.id}`;
+    return html`<div class="panel adm-co">
+      <div class="adm-top"><span class="pill ${u.is_admin ? 'approved' : ''}">${t(u.is_admin ? 'u_admin' : 'u_member')}</span></div>
+      <span class="usr-ava" aria-hidden="true">${initial(title)}</span>
+      <div class="adm-body">
+        <h3><a href="${href}">${title}</a></h3>
+        <p class="muted">${u.email}</p>
+        ${u.name && u.username ? html`<p class="muted">@${u.username}</p>` : ''}
+        ${u.phone ? html`<p class="muted">${u.phone}</p>` : ''}
+        ${u.address ? html`<p class="muted">${u.address}</p>` : ''}
+      </div>
+      <p class="usr-count"><b>${u.n}</b> ${t('companies')}</p>
+      <a class="btn small ghost usr-open" href="${href}">${t('edit')}</a>
+    </div>`;
+  };
+  return view(ctx, html`<form class="adm-search" method="get"><input type="search" name="q" value="${q}" placeholder="${t('u_search')}"><button class="btn">${t('u_find')}</button></form>
+    ${rows.length ? html`<div class="adm-grid">${rows.map(card)}</div>` : html`<p class="muted">${t('empty')}</p>`}`);
 }
 
 export async function adminUserEdit(ctx, view) {
@@ -75,7 +92,7 @@ export async function adminUserEdit(ctx, view) {
     ${url.searchParams.get('saved') ? html`<p class="notice">${t('a_saved')}</p>` : ''}${err ? html`<p class="notice">${err}</p>` : ''}
     <div class="panel usr-head">
       <div class="usr-id">
-        <span class="usr-ava" aria-hidden="true">${[...title.replace(/^@/, '')][0].toUpperCase()}</span>
+        <span class="usr-ava" aria-hidden="true">${initial(title)}</span>
         <div><h2>${title}</h2>${title === u.email ? '' : html`<p class="muted">${u.email}</p>`}</div>
         <span class="pill ${u.is_admin ? 'approved' : ''} usr-role">${t(u.is_admin ? 'u_admin' : 'u_member')}</span>
       </div>
