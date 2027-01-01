@@ -1,7 +1,7 @@
 import T from './lang.js';
 import css from './css.js';
 import { html } from './html.js';
-import { mapFrame } from './map.js';
+import { mapFrame, parseGeo } from './map.js';
 import { migrate } from './db.js';
 import { icon, navIcon, catIcon } from './icons.js';
 import { registerArt } from './art.js';
@@ -202,10 +202,12 @@ async function edit(ctx) {
     if (d.website && !/^https?:\/\//i.test(d.website)) d.website = `https://${d.website}`;
     d.category_id = Number(form.get('category_id')) || 0;
     const logo = await readLogo(form.get('logo'));
+    const geoRaw = (form.get('geo') ?? '').trim().slice(0, 1000), geo = parseGeo(geoRaw);
+    d.geo = geo ?? '';
     const valid = d.name_ka && d.city && await db.prepare('SELECT id FROM categories WHERE id=?').bind(d.category_id).first();
-    if (!valid || logo === false) {
-      err = t(valid ? 'logo_bad' : 'required');
-      c = { ...c, ...d };
+    if (!valid || logo === false || geo === null) {
+      err = t(!valid ? 'required' : geo === null ? 'geo_bad' : 'logo_bad');
+      c = { ...c, ...d, geo: geoRaw };
     } else {
       d.search_text = [d.name_ka, d.name_en, d.tax_id, d.about_ka, d.about_en].join(' ').toLowerCase();
       d.status = user.is_admin ? 'approved' : 'pending';
@@ -233,7 +235,9 @@ async function edit(ctx) {
     <p class="muted">${t('review_note')}</p>
     ${section('building', t('sec_main'), html`<label>${t('category')} *<select name="category_id" required><option value=""></option>
       ${catOptions(ctx, cats, c.category_id)}</select></label>${field('tax_id')}${field('name_ka')}${field('name_en')}`)}
-    ${section('pin', t('co_contacts'), [field('city'), field('address'), field('phone'), field('email'), field('website', true)])}
+    ${section('pin', t('co_contacts'), [field('city'), field('address'), field('phone'), field('email'), field('website', true), html`<div class="co-geo"><label>${t('geo')}<input name="geo" value="${c.geo}" maxlength="1000" placeholder="41.7151, 44.7871"></label>
+      <p class="hint">${t('geo_hint')} <a href="https://www.google.com/maps" target="_blank" rel="noopener noreferrer">Google Maps ↗</a></p>
+      ${parseGeo(c.geo) ? mapFrame(ctx, parseGeo(c.geo)) : ''}</div>`])}
     ${section('file', t('sec_about'), [field('about_ka'), field('about_en')])}
     ${section('image', t('sec_logo'), html`<div class="logo-field wide">${logoImg(c)}<label>${t('logo')}<input type="file" name="logo" accept="image/png,image/jpeg,image/webp"></label></div>
       ${c.logo_v ? html`<label class="check wide"><input type="checkbox" name="remove_logo" value="1"> ${t('logo_remove')}</label>` : ''}

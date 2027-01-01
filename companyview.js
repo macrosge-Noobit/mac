@@ -16,7 +16,9 @@ export async function companyView(ctx, c, photos, own) {
   const site = c.website && /^https?:\/\//i.test(c.website) ? c.website : '';
   const tel = (c.phone ?? '').split(/[,;\/]/)[0].replace(/(?!^\+)\D/g, '');
   const mail = /^[^@\s?&]+@[^@\s?&]+\.[^@\s?&]+$/.test(c.email ?? '') ? c.email : '';
-  const map = c.address ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${c.address}, ${c.city ?? ''}`)}` : '';
+  // ზუსტი კოორდინატები უპირატესია; თუ არ არის, რუკა მისამართით იძებნება
+  const place = c.geo || (c.address ? `${c.address}, ${c.city ?? ''}` : '');
+  const map = place ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(place)}` : '';
   const similar = await all(db.prepare(`SELECT * FROM companies WHERE status='approved' AND category_id=? AND id<>?
     ORDER BY id DESC LIMIT 3`).bind(c.category_id, c.id));
 
@@ -48,7 +50,7 @@ export async function companyView(ctx, c, photos, own) {
       </div>
       <aside class="co-side">
         <section class="panel co-contacts" id="contacts"><h2>${t('co_contacts')}</h2><ul class="co-info">${info}</ul>
-          ${c.address ? mapFrame(ctx, `${c.address}, ${c.city ?? ''}`) : ''}
+          ${place ? mapFrame(ctx, place) : ''}
           ${map || own ? html`<nav class="co-menu">
             ${map ? action(map, navIcon('pin'), t('co_map'), false, true) : ''}
             ${own ? html`<div class="co-own">${action(`/edit?id=${c.id}`, navIcon('edit'), t('edit'))}${action(`/photos?id=${c.id}`, navIcon('image'), t('photos'))}</div>` : ''}
