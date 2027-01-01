@@ -1,6 +1,7 @@
 // კომპანიის გვერდი: სავიზიტო, ინფორმაცია და მარჯვენა მენიუ
 import { html } from './html.js';
 import { mapFrame } from './map.js';
+import { phoneList } from './phones.js';
 import { icon, navIcon, catIcon } from './icons.js';
 import { logoImg } from './logo.js';
 import { gallery } from './photos.js';
@@ -14,7 +15,7 @@ export async function companyView(ctx, c, photos, own) {
   const { db, t } = ctx;
   const about = loc(ctx, c, 'about');
   const site = c.website && /^https?:\/\//i.test(c.website) ? c.website : '';
-  const tel = (c.phone ?? '').split(/[,;\/]/)[0].replace(/(?!^\+)\D/g, '');
+  const phones = phoneList(c.phone).map(p => { const n = p.replace(/(?!^\+)\D/g, ''); return html`<span class="phone-no">${n.length >= 5 ? html`<a href="tel:${n}">${p}</a>` : p}</span>`; });
   const mail = /^[^@\s?&]+@[^@\s?&]+\.[^@\s?&]+$/.test(c.email ?? '') ? c.email : '';
   // ზუსტი კოორდინატები უპირატესია; თუ არ არის, რუკა მისამართით იძებნება
   const place = c.geo || (c.address ? `${c.address}, ${c.city ?? ''}` : '');
@@ -27,7 +28,7 @@ export async function companyView(ctx, c, photos, own) {
   const info = [
     row(navIcon('pin'), t('city'), c.city),
     row(navIcon('pin'), t('address'), c.address),
-    row(icon('phone'), t('phone'), c.phone && (tel ? html`<a href="tel:${tel}">${c.phone}</a>` : c.phone)),
+    row(icon('phone'), t('phone'), phones.length ? phones : ''),
     row(navIcon('mail'), t('email'), c.email && (mail ? html`<a href="mailto:${mail}">${c.email}</a>` : c.email)),
     row(navIcon('globe'), t('website'), site && html`<a href="${site}" rel="noopener nofollow" target="_blank">${site.replace(/^https?:\/\/|\/$/g, '')}</a>`),
     row(navIcon('file'), t('tax_id'), c.tax_id),

@@ -2,6 +2,7 @@ import T from './lang.js';
 import css from './css.js';
 import { html } from './html.js';
 import { mapFrame, parseGeo } from './map.js';
+import { phoneFields, phoneScript, joinPhones } from './phones.js';
 import { migrate } from './db.js';
 import { icon, navIcon, catIcon } from './icons.js';
 import { registerArt } from './art.js';
@@ -201,6 +202,7 @@ async function edit(ctx) {
     for (const [f, max] of Object.entries(FIELDS)) d[f] = (form.get(f) ?? '').trim().slice(0, max);
     if (d.website && !/^https?:\/\//i.test(d.website)) d.website = `https://${d.website}`;
     d.category_id = Number(form.get('category_id')) || 0;
+    d.phone = joinPhones(form.getAll('phone'));
     const logo = await readLogo(form.get('logo'));
     const geoRaw = (form.get('geo') ?? '').trim().slice(0, 1000), geo = parseGeo(geoRaw);
     d.geo = geo ?? '';
@@ -235,7 +237,7 @@ async function edit(ctx) {
     <p class="muted">${t('review_note')}</p>
     ${section('building', t('sec_main'), html`<label>${t('category')} *<select name="category_id" required><option value=""></option>
       ${catOptions(ctx, cats, c.category_id)}</select></label>${field('tax_id')}${field('name_ka')}${field('name_en')}`)}
-    ${section('pin', t('co_contacts'), [field('city'), field('address'), field('phone'), field('email'), field('website', true), html`<div class="co-geo"><label>${t('geo')}<input name="geo" value="${c.geo}" maxlength="1000" placeholder="41.7151, 44.7871"></label>
+    ${section('pin', t('co_contacts'), [field('city'), field('address'), phoneFields(ctx, c.phone), field('email'), field('website', true), html`<div class="co-geo"><label>${t('geo')}<input name="geo" value="${c.geo}" maxlength="1000" placeholder="41.7151, 44.7871"></label>
       <p class="hint">${t('geo_hint')} <a href="https://www.google.com/maps" target="_blank" rel="noopener noreferrer">Google Maps ↗</a></p>
       ${parseGeo(c.geo) ? mapFrame(ctx, parseGeo(c.geo)) : ''}</div>`])}
     ${section('file', t('sec_about'), [field('about_ka'), field('about_en')])}
@@ -244,7 +246,7 @@ async function edit(ctx) {
       <p class="wide">${id ? html`<a href="/photos?id=${id}">${t('photos')} →</a>` : html`<span class="muted">${t('photos_after')}</span>`}</p>`)}
     <div class="co-save"><button class="btn">${t('save')}</button>
     ${id ? html`<button class="link danger" name="action" value="delete" formnovalidate onclick="return confirm(this.textContent+'?')">${t('delete')}</button>` : ''}</div>
-  </form>${resizeScript}`);
+  </form>${resizeScript}${phoneScript}`);
 }
 
 async function my(ctx) {
