@@ -8,7 +8,7 @@ import { registerArt } from './art.js';
 import { pwField, pwScript } from './pwfield.js';
 import brandLogo from './brandlogo.js';
 import { companyView } from './companyview.js';
-import { rate } from './rating.js';
+import { rate, rateBadge } from './rating.js';
 import { hashPassword, verifyPassword, safeEqual, randomHex, tokenHash, USERNAME_RE } from './auth.js';
 import { page, redirect, notFound, all, searchForm, card, loc, today, tree, catOptions, star } from './views.js';
 import adminRoutes from './admin.js';
@@ -244,13 +244,16 @@ async function my(ctx) {
   const { db, t, user } = ctx;
   if (!user) return redirect(ctx, '/login');
   const rows = await all(db.prepare('SELECT * FROM companies WHERE user_id=? ORDER BY id DESC').bind(user.id));
+  const cats = new Map((await all(db.prepare('SELECT * FROM categories'))).map(c => [c.id, c]));
   return page(ctx, t('my_companies'), html`<h1>${t('my_companies')}</h1>
     <p><a class="btn split" href="/edit"><span class="ico">${icon('plus')}</span><span>${t('add_company')}</span></a></p>
     ${rows.length ? '' : html`<p>${t('empty')}</p>`}
-    ${rows.map(c => html`<div class="panel row">${logoImg(c)}<div class="grow">
-      <h3><a href="/company?id=${c.id}">${loc(ctx, c, 'name')}</a></h3>
-      <p class="muted">${t(`status_${c.status}`)}</p></div>
-      <div class="inline"><a href="/edit?id=${c.id}">${t('edit')}</a><a href="/photos?id=${c.id}">${t('photos')}</a></div></div>`)}`);
+    ${rows.length ? html`<div class="adm-grid">${rows.map(c => { const cat = cats.get(c.category_id); return html`<div class="panel adm-co">
+      <div class="adm-top"><span class="pill ${c.status}">${t(`status_${c.status}`)}</span></div>
+      ${logoImg(c)}
+      <div class="adm-body"><h3><a href="/company?id=${c.id}">${loc(ctx, c, 'name')}</a></h3>
+        <p class="muted">${[cat && loc(ctx, cat, 'name'), c.city].filter(Boolean).join(' · ')}</p>${rateBadge(ctx, c, 'card-rate')}</div>
+      <div class="my-actions"><a class="btn small" href="/edit?id=${c.id}">${navIcon('edit')}<span>${t('edit')}</span></a><a class="btn small ghost" href="/photos?id=${c.id}">${navIcon('image')}<span>${t('photos')}</span></a></div></div>`; })}</div>` : ''}`);
 }
 
 /** პირველი ადმინი: მუშაობს მხოლოდ SETUP_KEY ცვლადით და სანამ ადმინი არ არსებობს */
