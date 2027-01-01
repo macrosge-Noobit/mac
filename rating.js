@@ -29,11 +29,19 @@ export async function ratingPanel(ctx, c) {
   if (c.status !== 'approved') return '';
   const self = user && user.id === c.user_id;
   const mine = user && !self ? (await db.prepare('SELECT score FROM ratings WHERE company_id=? AND user_id=?').bind(c.id, user.id).first())?.score : 0;
-  return html`<section class="panel" id="rating"><h2>${t('co_rating')}</h2>
-    ${c.rate_n ? html`<p class="rate-sum">${star}<b>${Number(c.rate_avg).toFixed(1)}</b><span class="muted">/ 10 · ${t('rate_count')}: ${c.rate_n}</span></p>` : html`<p class="muted">${t('rate_none')}</p>`}
-    ${!user ? html`<p><a class="btn small" href="/login">${t('rate_login')}</a></p>`
+  const avg = c.rate_n ? Number(c.rate_avg).toFixed(1) : '';
+  return html`<section class="panel rating" id="rating"><h2>${star}<span>${t('co_rating')}</span></h2>
+    <div class="rate-sum">
+      <div class="rate-box${avg ? '' : ' none'}"><b>${avg || '—'}</b><small>/ 10</small></div>
+      <div class="rate-info">
+        <span>${avg ? html`${t('rate_count')}: <b>${c.rate_n}</b>` : t('rate_none')}</span>
+        <div class="rate-bar"><i style="width:${avg ? Math.round(c.rate_avg * 10) : 0}%"></i></div>
+      </div>
+    </div>
+    <div class="rate-act">${!user ? html`<a class="btn small" href="/login">${t('rate_login')}</a>`
       : self ? html`<p class="muted">${t('rate_own')}</p>`
       : html`<p class="muted">${mine ? t('rate_mine') : t('rate_yours')}</p>
-        <form method="post" class="rate-row">${[1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map(n => html`<button name="score" value="${n}" class="${mine === n ? 'on' : ''}">${n}</button>`)}</form>`}
+        <form method="post" class="rate-row">${[1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map(n => html`<button name="score" value="${n}" class="${mine === n ? 'on' : ''}">${n}</button>`)}</form>
+        <div class="rate-scale"><span>${t('rate_low')}</span><span>${t('rate_high')}</span></div>`}</div>
   </section>`;
 }
