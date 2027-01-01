@@ -1,5 +1,6 @@
 // კომპანიის გვერდი: სავიზიტო, ინფორმაცია და მარჯვენა მენიუ
 import { html } from './html.js';
+import { mapFrame } from './map.js';
 import { icon, navIcon, catIcon } from './icons.js';
 import { logoImg } from './logo.js';
 import { gallery } from './photos.js';
@@ -47,6 +48,7 @@ export async function companyView(ctx, c, photos, own) {
       </div>
       <aside class="co-side">
         <section class="panel co-contacts" id="contacts"><h2>${t('co_contacts')}</h2><ul class="co-info">${info}</ul>
+          ${c.address ? mapFrame(ctx, `${c.address}, ${c.city ?? ''}`) : ''}
           ${map || own ? html`<nav class="co-menu">
             ${map ? action(map, navIcon('pin'), t('co_map'), false, true) : ''}
             ${own ? html`<div class="co-own">${action(`/edit?id=${c.id}`, navIcon('edit'), t('edit'))}${action(`/photos?id=${c.id}`, navIcon('image'), t('photos'))}</div>` : ''}

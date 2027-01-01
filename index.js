@@ -1,6 +1,7 @@
 import T from './lang.js';
 import css from './css.js';
 import { html } from './html.js';
+import { mapFrame } from './map.js';
 import { migrate } from './db.js';
 import { icon, navIcon, catIcon } from './icons.js';
 import { registerArt } from './art.js';
@@ -287,7 +288,7 @@ function contact(ctx) {
     ${phone || email || address ? html`<div class="panel">
       ${phone ? html`<p><b>${t('phone')}:</b> <a href="tel:${phone.replace(/[^+\d]/g, '')}">${phone}</a></p>` : ''}
       ${email ? html`<p><b>${t('email')}:</b> <a href="mailto:${email}">${email}</a></p>` : ''}
-      ${address ? html`<p><b>${t('address')}:</b> ${address}</p>` : ''}</div>` : ''}`);
+      ${address ? html`<p><b>${t('address')}:</b> ${address}</p>${mapFrame(ctx, address)}` : ''}</div>` : ''}`);
 }
 
 const ROUTES = { '/about': about, '/contact': contact, '/': home, '/search': search, '/company': company, '/register': register, '/login': login, '/logout': logout, '/edit': edit, '/my': my, '/packages': ctx => redirect(ctx, '/'), '/setup': setup, '/logo': serveLogo, '/photo': servePhoto, '/photos': photosPage, '/news': newsList, '/news/post': newsPost, '/news/image': newsImage, '/promo/img': promoImage, '/promo/go': promoGo, ...adminRoutes };
