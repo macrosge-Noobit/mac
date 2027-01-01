@@ -57,31 +57,63 @@ async function setStatus(db, id, action) {
     await db.prepare('UPDATE companies SET status=? WHERE id=?').bind(action === 'approve' ? 'approved' : 'rejected', id).run();
 }
 
+async function companyAction(db, id, action) {
+  await setStatus(db, id, action);
+  if (action !== 'delete') return;
+  await removeLogo(db, id);
+  for (const table of ['photos', 'ratings', 'rating_log']) await db.prepare(`DELETE FROM ${table} WHERE company_id=?`).bind(id).run();
+  await db.prepare('DELETE FROM companies WHERE id=?').bind(id).run();
+}
+
+const categoryMap = async db => new Map((await all(db.prepare('SELECT id, name_ka, name_en FROM categories'))).map(x => [x.id, x]));
+
+// კომპანიის ბარათი: ერთნაირია განსახილველ რიგში და კომპანიების სიაში
+const companyCard = (ctx, cats) => c => {
+  const { t } = ctx;
+  const cat = cats.get(c.category_id);
+  return html`<div class="panel adm-co">
+    <div class="adm-top"><span class="pill ${c.status}">${t(`status_${c.status}`)}</span></div>
+    ${logoImg(c)}
+    <div class="adm-body">
+      <h3><a href="/company?id=${c.id}">${c.name_ka}</a></h3>
+      <p class="muted">${[cat && loc(ctx, cat, 'name'), c.city].filter(Boolean).join(' · ')}</p>
+      ${c.owner ? html`<p class="muted">${c.owner}</p>` : ''}
+      ${check(ctx, c)}
+      ${finder(ctx, c)}
+    </div>
+    <div class="adm-act">${c.status !== 'approved' ? btn(ctx, { id: c.id }, 'approve', 'approve') : ''}${c.status !== 'rejected' ? btn(ctx, { id: c.id }, 'reject', 'reject') : ''}</div>
+    <details class="adm-more"><summary>${t('a_manage')}</summary>
+      <div class="adm-pop">
+      <div class="adm-links"><a class="btn small ghost" href="/edit?id=${c.id}">${t('edit')}</a><a class="btn small ghost" href="/photos?id=${c.id}">${t('photos')}</a>${btn(ctx, { id: c.id }, 'delete', 'delete', true)}</div></div>
+    </details>
+  </div>`;
+};
+
 async function overview(ctx) {
   const { db, t, form } = ctx;
   if (form) {
     const id = Number(form.get('id')) || 0, action = form.get('action');
-    await setStatus(db, id, action);
+    await companyAction(db, id, action);
     return back(ctx);
   }
   await fetchLogos(db);
   const n = await db.prepare(`SELECT (SELECT COUNT(*) FROM companies) companies, (SELECT COUNT(*) FROM companies WHERE status='pending') pending,
     (SELECT COUNT(*) FROM users) users`).first();
-  const queue = await all(db.prepare("SELECT * FROM companies WHERE status='pending' ORDER BY id LIMIT 100"));
+  const queue = await all(db.prepare("SELECT co.*, u.email owner FROM companies co LEFT JOIN users u ON u.id=co.user_id WHERE co.status='pending' ORDER BY co.id LIMIT 100"));
+  const cats = await categoryMap(db);
   return view(ctx, html`
     <div class="stats">${[['companies', n.companies], ['queue', n.pending], ['a_users', n.users]]
       .map(([k, v]) => html`<div class="panel"><p class="price">${v}</p><p class="muted">${t(k)}</p></div>`)}</div>
     <h2>${t('queue')} (${n.pending})</h2>
     ${queue.length ? '' : html`<p class="muted">${t('empty')}</p>`}
-    ${queue.map(c => html`<div class="panel co"><div class="co-top">${logoImg(c)}<div class="co-info"><h3><a href="/company?id=${c.id}">${c.name_ka}</a></h3>${check(ctx, c)}${finder(ctx, c)}</div><div class="co-actions">${btn(ctx, { id: c.id }, 'approve', 'approve')}${btn(ctx, { id: c.id }, 'reject', 'reject')}</div></div></div>`)}`);
+    ${queue.length ? html`<div class="adm-grid">${queue.map(companyCard(ctx, cats))}</div>` : ''}`);
 }
 
 async function companies(ctx) {
   const { db, t, form, url } = ctx;
   if (form) {
     const id = Number(form.get('id')) || 0, action = form.get('action');
-    await setStatus(db, id, action);
-    if (action === 'delete') { await removeLogo(db, id); await db.prepare('DELETE FROM photos WHERE company_id=?').bind(id).run(); await db.prepare('DELETE FROM ratings WHERE company_id=?').bind(id).run(); await db.prepare('DELETE FROM rating_log WHERE company_id=?').bind(id).run(); await db.prepare('DELETE FROM companies WHERE id=?').bind(id).run(); }
+    await companyAction(db, id, action);
     return back(ctx);
   }
   const s = (url.searchParams.get('q') ?? '').trim().toLowerCase().slice(0, 100);
@@ -98,33 +130,14 @@ async function companies(ctx) {
   const counts = Object.fromEntries((await all(db.prepare('SELECT status, COUNT(*) n FROM companies GROUP BY status'))).map(r => [r.status, r.n]));
   const total = Object.values(counts).reduce((a, b) => a + b, 0);
   const tab = (key, label, count) => html`<a href="/admin/companies${key ? `?status=${key}` : ''}" class="${(status ?? '') === key ? 'on' : ''}">${label} <b>${count}</b></a>`;
-  const cats = new Map((await all(db.prepare('SELECT id, name_ka, name_en FROM categories'))).map(x => [x.id, x]));
-  const row = c => {
-    const cat = cats.get(c.category_id);
-    return html`<div class="panel adm-co">
-      <div class="adm-top"><span class="pill ${c.status}">${t(`status_${c.status}`)}</span></div>
-      ${logoImg(c)}
-      <div class="adm-body">
-        <h3><a href="/company?id=${c.id}">${c.name_ka}</a></h3>
-        <p class="muted">${[cat && loc(ctx, cat, 'name'), c.city].filter(Boolean).join(' · ')}</p>
-        ${c.owner ? html`<p class="muted">${c.owner}</p>` : ''}
-        ${check(ctx, c)}
-        ${finder(ctx, c)}
-      </div>
-      <div class="adm-act">${c.status !== 'approved' ? btn(ctx, { id: c.id }, 'approve', 'approve') : ''}${c.status !== 'rejected' ? btn(ctx, { id: c.id }, 'reject', 'reject') : ''}</div>
-      <details class="adm-more"><summary>${t('a_manage')}</summary>
-        <div class="adm-pop">
-        <div class="adm-links"><a class="btn small ghost" href="/edit?id=${c.id}">${t('edit')}</a><a class="btn small ghost" href="/photos?id=${c.id}">${t('photos')}</a>${btn(ctx, { id: c.id }, 'delete', 'delete', true)}</div></div>
-      </details>
-    </div>`;
-  };
+  const cats = await categoryMap(db);
   return view(ctx, html`
     <div class="adm-head"><div class="chips">${tab('', t('a_all'), total)}${STATUSES.map(x => tab(x, t(`status_${x}`), counts[x] ?? 0))}</div>
       <a class="btn split" href="/edit"><span class="ico">${icon('plus')}</span><span>${t('add_company')}</span></a></div>
     <form class="adm-search" method="get">${STATUSES.includes(status) ? html`<input type="hidden" name="status" value="${status}">` : ''}
       <input type="search" name="q" value="${url.searchParams.get('q')}" placeholder="${t('search_ph')}"><button class="btn">${t('search')}</button></form>
     ${s ? html`<p class="muted">${t('found')}: ${n}</p>` : ''}
-    ${rows.length ? html`<div class="adm-grid">${rows.map(row)}</div>` : html`<p class="muted">${t('empty')}</p>`}
+    ${rows.length ? html`<div class="adm-grid">${rows.map(companyCard(ctx, cats))}</div>` : html`<p class="muted">${t('empty')}</p>`}
     ${pages > 1 ? html`<p class="pager">${cur > 1 ? html`<a href="${link(cur - 1)}">← ${t('prev')}</a>` : ''}<span>${cur} / ${pages}</span>${cur < pages ? html`<a href="${link(cur + 1)}">${t('next')} →</a>` : ''}</p>` : ''}`);
 }
 
