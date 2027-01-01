@@ -98,8 +98,9 @@ async function search(ctx) {
   const link = n => { const u = new URL(url); u.searchParams.set('page', n); return u.pathname + u.search; };
   return page(ctx, t('companies'), html`
     ${searchForm(ctx, await allCats(db), await allCities(db))}
-    <p class="muted">${t('found')}: ${n}</p>
-    ${rows.length ? '' : html`<p>${t('nothing')}</p>`}
+    ${rows.length ? html`<p class="muted">${t('found')}: ${n}</p>` : html`<div class="no-result">
+      <span class="no-ico">${icon('search')}</span><h2>${t('nothing')}</h2><p>${t('nothing_hint')}</p>
+      <a class="btn" href="/search">${t('nothing_all')}</a></div>`}
     <div class="list">${rows.map(c => card(ctx, c))}</div>
     ${pages > 1 ? html`<p class="pager">
       ${cur > 1 ? html`<a href="${link(cur - 1)}">← ${t('prev')}</a>` : ''}<span>${cur} / ${pages}</span>
