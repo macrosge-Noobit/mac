@@ -222,21 +222,24 @@ async function edit(ctx) {
   }
   const title = id ? t('edit') : t('add_company');
   const cats = await allCats(db);
-  return page(ctx, title, html`<form method="post" class="panel" enctype="multipart/form-data"><h1>${title}</h1>${notice(err)}
+  const field = (f, wide) => {
+    const req = f === 'name_ka' || f === 'city' ? 'required' : '';
+    return html`<label class="${wide ? 'wide' : ''}">${t(f)}${req ? ' *' : ''}${f.startsWith('about')
+      ? html`<textarea name="${f}" rows="6" maxlength="${FIELDS[f]}">${c[f]}</textarea>`
+      : html`<input name="${f}" type="${f === 'email' ? 'email' : 'text'}" maxlength="${FIELDS[f]}" value="${c[f]}" ${req}>`}</label>`;
+  };
+  const section = (ic, label, body) => html`<section class="panel co-sec"><h2>${navIcon(ic)}<span>${label}</span></h2><div class="co-grid">${body}</div></section>`;
+  return page(ctx, title, html`<form method="post" class="co-form" enctype="multipart/form-data"><h1>${title}</h1>${notice(err)}
     <p class="muted">${t('review_note')}</p>
-    <label>${t('category')} *<select name="category_id" required><option value=""></option>
-      ${catOptions(ctx, cats, c.category_id)}</select></label>
-    ${Object.entries(FIELDS).map(([f, max]) => {
-      const req = f === 'name_ka' || f === 'city' ? 'required' : '';
-      return html`<label>${t(f)}${req ? ' *' : ''}${f.startsWith('about')
-        ? html`<textarea name="${f}" rows="4" maxlength="${max}">${c[f]}</textarea>`
-        : html`<input name="${f}" type="${f === 'email' ? 'email' : 'text'}" maxlength="${max}" value="${c[f]}" ${req}>`}</label>`;
-    })}
-    <div class="logo-field">${logoImg(c)}<label>${t('logo')}<input type="file" name="logo" accept="image/png,image/jpeg,image/webp"></label></div>
-    ${c.logo_v ? html`<label class="check"><input type="checkbox" name="remove_logo" value="1"> ${t('logo_remove')}</label>` : ''}
-    <p>${id ? html`<a href="/photos?id=${id}">${t('photos')} →</a>` : html`<span class="muted">${t('photos_after')}</span>`}</p>
-    <button class="btn">${t('save')}</button>
-    ${id ? html`<button class="link danger" name="action" value="delete" formnovalidate onclick="return confirm(this.textContent+'?')">${t('delete')}</button>` : ''}
+    ${section('building', t('sec_main'), html`<label>${t('category')} *<select name="category_id" required><option value=""></option>
+      ${catOptions(ctx, cats, c.category_id)}</select></label>${field('tax_id')}${field('name_ka')}${field('name_en')}`)}
+    ${section('pin', t('co_contacts'), [field('city'), field('address'), field('phone'), field('email'), field('website', true)])}
+    ${section('file', t('sec_about'), [field('about_ka'), field('about_en')])}
+    ${section('image', t('sec_logo'), html`<div class="logo-field wide">${logoImg(c)}<label>${t('logo')}<input type="file" name="logo" accept="image/png,image/jpeg,image/webp"></label></div>
+      ${c.logo_v ? html`<label class="check wide"><input type="checkbox" name="remove_logo" value="1"> ${t('logo_remove')}</label>` : ''}
+      <p class="wide">${id ? html`<a href="/photos?id=${id}">${t('photos')} →</a>` : html`<span class="muted">${t('photos_after')}</span>`}</p>`)}
+    <div class="co-save"><button class="btn">${t('save')}</button>
+    ${id ? html`<button class="link danger" name="action" value="delete" formnovalidate onclick="return confirm(this.textContent+'?')">${t('delete')}</button>` : ''}</div>
   </form>${resizeScript}`);
 }
 
