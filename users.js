@@ -3,6 +3,8 @@ import { html } from './html.js';
 import { recount } from './rating.js';
 import { hashPassword, tokenHash, USERNAME_RE } from './auth.js';
 import { page, redirect, notFound, all, loc } from './views.js';
+import { logoImg } from './logo.js';
+import { icon } from './icons.js';
 
 // თბილისის დრო (UTC+4), ფორმატი: დღე.თვე.წელი საათი:წუთი
 const when = ms => ms ? new Date(ms + 4 * 3600e3).toISOString().replace(/^(\d+)-(\d+)-(\d+)T(\d\d:\d\d).*/, '$3.$2.$1 $4') : '—';
@@ -65,23 +67,39 @@ export async function adminUserEdit(ctx, view) {
     }
   }
   const companies = await all(db.prepare('SELECT * FROM companies WHERE user_id=? ORDER BY id DESC').bind(id));
-  return view(ctx, html`<p><a href="/admin/users">← ${t('a_users')}</a></p>
+  const title = u.name || (u.username ? `@${u.username}` : u.email);
+  const fact = (label, value) => html`<div><dt>${label}</dt><dd>${value}</dd></div>`;
+  const field = (label, control, cls = '') => html`<label class="${cls}">${label}${control}</label>`;
+  return view(ctx, html`<div class="usr">
+    <p><a href="/admin/users">← ${t('a_users')}</a></p>
     ${url.searchParams.get('saved') ? html`<p class="notice">${t('a_saved')}</p>` : ''}${err ? html`<p class="notice">${err}</p>` : ''}
-    <form method="post" class="panel post-form">
-      <h2>${u.email}</h2>
-      <p class="muted">ID: ${u.id} · ${t(u.is_admin ? 'u_admin' : 'u_member')} · ${t('u_created')}: ${when(u.created_at)} · ${t('u_last')}: ${when(u.last_login)}</p>
-      <label>${t('email')}<input type="email" name="email" value="${v.email}" maxlength="190" required></label>
-      <label>${t('username')}<input name="username" value="${v.username ?? ''}" maxlength="30" autocapitalize="none" spellcheck="false"></label>
-      <label>${t('u_name')}<input name="name" value="${v.name ?? ''}" maxlength="100"></label>
-      <label>${t('u_phone')}<input name="phone" value="${v.phone ?? ''}" maxlength="40"></label>
-      <label>${t('reg_address')}<input name="address" value="${v.address ?? ''}" maxlength="255"></label>
-      <label>${t('u_new_pass')}<input type="password" name="new_password" autocomplete="new-password" minlength="8" maxlength="200"></label>
-      <p class="muted">${t('u_pass_note')}</p>
-      <button class="btn">${t('save')}</button>
+    <div class="panel usr-head">
+      <div class="usr-id">
+        <span class="usr-ava" aria-hidden="true">${[...title.replace(/^@/, '')][0].toUpperCase()}</span>
+        <div><h2>${title}</h2>${title === u.email ? '' : html`<p class="muted">${u.email}</p>`}</div>
+        <span class="pill ${u.is_admin ? 'approved' : ''} usr-role">${t(u.is_admin ? 'u_admin' : 'u_member')}</span>
+      </div>
+      <dl class="usr-facts">${fact('ID', u.id)}${fact(t('u_created'), when(u.created_at))}${fact(t('u_last'), when(u.last_login))}${fact(t('companies'), companies.length)}</dl>
+    </div>
+    <form method="post" class="co-form">
+      <div class="panel co-sec"><h2>${t('u_sec_person')}</h2><div class="co-grid">
+        ${field(t('u_name'), html`<input name="name" value="${v.name ?? ''}" maxlength="100">`)}
+        ${field(t('u_phone'), html`<input type="tel" name="phone" value="${v.phone ?? ''}" maxlength="40">`)}
+        ${field(t('reg_address'), html`<input name="address" value="${v.address ?? ''}" maxlength="255">`, 'wide')}
+      </div></div>
+      <div class="panel co-sec"><h2>${t('u_sec_account')}</h2><div class="co-grid">
+        ${field(t('email'), html`<input type="email" name="email" value="${v.email}" maxlength="190" required>`)}
+        ${field(t('username'), html`<input name="username" value="${v.username ?? ''}" maxlength="30" autocapitalize="none" spellcheck="false">`)}
+        ${field(t('u_new_pass'), html`<input type="password" name="new_password" autocomplete="new-password" minlength="8" maxlength="200">`, 'wide')}
+      </div><p class="muted usr-note">${t('u_pass_note')}</p></div>
+      <div class="usr-save"><button class="btn">${t('save')}</button></div>
     </form>
-    <h2>${t('companies')} (${companies.length})</h2>
-    ${companies.map(c => html`<div class="panel row"><span><a href="/company?id=${c.id}">${loc(ctx, c, 'name')}</a>
-      <span class="muted">${[t(`status_${c.status}`), c.city].filter(Boolean).join(' · ')}</span></span>
-      <a class="btn small ghost" href="/edit?id=${c.id}">${t('edit')}</a></div>`)}
-    ${u.is_admin ? '' : html`<form method="post" class="inline"><button class="link danger" name="action" value="delete" onclick="return confirm('${t('u_delete_confirm')}')">${t('u_delete')}</button></form>`}`);
+    <div class="panel co-sec"><h2>${t('companies')} <span class="muted">(${companies.length})</span></h2>
+      ${companies.length ? html`<ul class="usr-list">${companies.map(c => html`<li>${logoImg(c)}
+        <div><a href="/company?id=${c.id}">${loc(ctx, c, 'name')}</a>${c.city ? html`<small class="muted">${c.city}</small>` : ''}</div>
+        <span class="pill ${c.status}">${t(`status_${c.status}`)}</span>
+        <a class="btn small ghost" href="/edit?id=${c.id}">${t('edit')}</a></li>`)}</ul>` : html`<p class="muted">${t('empty')}</p>`}
+    </div>
+    ${u.is_admin ? '' : html`<form method="post" class="usr-del"><button class="btn small ghost danger" name="action" value="delete" onclick="return confirm('${t('u_delete_confirm')}')">${t('u_delete')}</button></form>`}
+  </div>`);
 }
