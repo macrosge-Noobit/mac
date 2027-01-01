@@ -13,6 +13,7 @@ import { rate, rateBadge } from './rating.js';
 import { hashPassword, verifyPassword, safeEqual, randomHex, tokenHash, USERNAME_RE } from './auth.js';
 import { page, redirect, notFound, all, searchForm, card, loc, today, tree, catOptions, star } from './views.js';
 import adminRoutes from './admin.js';
+import { account, accountMenu } from './account.js';
 import { loadPromos, promo, promoImage, promoGo } from './promo.js';
 import { newsList, newsPost, newsImage, newsCard, latestNews } from './news.js';
 import { readLogo, saveLogo, removeLogo, logoImg, serveLogo, resizeScript } from './logo.js';
@@ -255,7 +256,7 @@ async function my(ctx) {
   if (!user) return redirect(ctx, '/login');
   const rows = await all(db.prepare('SELECT * FROM companies WHERE user_id=? ORDER BY id DESC').bind(user.id));
   const cats = new Map((await all(db.prepare('SELECT * FROM categories'))).map(c => [c.id, c]));
-  return page(ctx, t('my_companies'), html`<h1>${t('my_companies')}</h1>
+  return page(ctx, t('my_companies'), html`<div class="usr"><h1>${t('my_cabinet')}</h1>${accountMenu(ctx)}
     <p><a class="btn split" href="/edit"><span class="ico">${icon('plus')}</span><span>${t('add_company')}</span></a></p>
     ${rows.length ? '' : html`<p>${t('empty')}</p>`}
     ${rows.length ? html`<div class="adm-grid">${rows.map(c => { const cat = cats.get(c.category_id); return html`<div class="panel adm-co">
@@ -263,7 +264,8 @@ async function my(ctx) {
       ${logoImg(c)}
       <div class="adm-body"><h3><a href="/company?id=${c.id}">${loc(ctx, c, 'name')}</a></h3>
         <p class="muted">${[cat && loc(ctx, cat, 'name'), c.city].filter(Boolean).join(' · ')}</p>${rateBadge(ctx, c, 'card-rate')}</div>
-      <div class="my-actions"><a class="btn small" href="/edit?id=${c.id}">${navIcon('edit')}<span>${t('edit')}</span></a><a class="btn small ghost" href="/photos?id=${c.id}">${navIcon('image')}<span>${t('photos')}</span></a></div></div>`; })}</div>` : ''}`);
+      <div class="my-actions"><a class="btn small" href="/edit?id=${c.id}">${navIcon('edit')}<span>${t('edit')}</span></a><a class="btn small ghost" href="/photos?id=${c.id}">${navIcon('image')}<span>${t('photos')}</span></a>
+        <form method="post" action="/edit?id=${c.id}" class="my-del"><button class="link danger" name="action" value="delete" onclick="return confirm('${t('acc_co_confirm')}')">${t('delete')}</button></form></div></div>`; })}</div>` : ''}</div>`);
 }
 
 /** პირველი ადმინი: მუშაობს მხოლოდ SETUP_KEY ცვლადით და სანამ ადმინი არ არსებობს */
@@ -304,7 +306,7 @@ function contact(ctx) {
       ${address ? html`<p><b>${t('address')}:</b> ${address}</p>${mapFrame(ctx, address)}` : ''}</div>` : ''}`);
 }
 
-const ROUTES = { '/about': about, '/contact': contact, '/': home, '/search': search, '/company': company, '/register': register, '/login': login, '/logout': logout, '/edit': edit, '/my': my, '/packages': ctx => redirect(ctx, '/'), '/setup': setup, '/logo': serveLogo, '/photo': servePhoto, '/photos': photosPage, '/news': newsList, '/news/post': newsPost, '/news/image': newsImage, '/promo/img': promoImage, '/promo/go': promoGo, ...adminRoutes };
+const ROUTES = { '/about': about, '/contact': contact, '/': home, '/search': search, '/company': company, '/register': register, '/login': login, '/logout': logout, '/edit': edit, '/my': my, '/account': ctx => account(ctx, throttled), '/packages': ctx => redirect(ctx, '/'), '/setup': setup, '/logo': serveLogo, '/photo': servePhoto, '/photos': photosPage, '/news': newsList, '/news/post': newsPost, '/news/image': newsImage, '/promo/img': promoImage, '/promo/go': promoGo, ...adminRoutes };
 
 export default {
   async fetch(req, env) {

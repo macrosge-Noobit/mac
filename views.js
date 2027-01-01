@@ -36,13 +36,13 @@ export function layout(ctx, title, body) {
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${title ? `${title} — ` : ''}${config.siteName}</title>
 <meta name="description" content="${t('tagline')}">
-<link rel="stylesheet" href="/assets/style.css?v=54">
+<link rel="stylesheet" href="/assets/style.css?v=55">
 </head><body>
 <header><div class="wrap bar">
   <a class="logo" href="/"><img src="/assets/logo.svg?v=2" alt="" width="46" height="46"><span class="brand"><b>Macros</b><small>${t('brand_sub')}</small></span></a>
   <nav>
     <a href="/news">${t('news')}</a>
-    ${user ? html`<a href="/my">${t('my_companies')}</a>
+    ${user ? html`<a href="/account">${t('my_cabinet')}</a>
       ${user.is_admin ? html`<a href="/admin">${t('admin')}</a>` : ''}
       <form method="post" action="/logout"><button class="link">${t('logout')}</button></form>`
     : html`<a href="/login">${t('login')}</a><a class="btn small split" href="/register"><span class="ico">${icon('user-plus')}</span><span>${t('register')}</span></a>`}
