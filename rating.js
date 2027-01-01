@@ -1,4 +1,4 @@
-// კომპანიის შეფასება 1–10: ერთი მომხმარებელი, ერთი ხმა (შეცვლა შესაძლებელია), საკუთარი კომპანია არ ფასდება
+// კომპანიის შეფასება 1–10: ერთი მომხმარებელი, ერთი ხმა (შეცვლა შეუძლებელია), საკუთარი კომპანია არ ფასდება
 import { html } from './html.js';
 import { star, redirect } from './views.js';
 
@@ -11,11 +11,11 @@ export async function rate(ctx, c) {
   const { db, user, form } = ctx, score = String(form.get('score') ?? '');
   if (!user) return redirect(ctx, '/login');
   if (c.status === 'approved' && user.id !== c.user_id && /^([1-9]|10)$/.test(score)) await db.batch([
-    // იგივე ქულაზე ხელახლა დაჭერა ჟურნალში არ იწერება
+    // მხოლოდ პირველი შეფასება იწერება (ჟურნალშიც)
     db.prepare(`INSERT INTO rating_log (company_id, user_id, score, prev, ts)
-      SELECT ?1, ?2, ?3, (SELECT score FROM ratings WHERE company_id=?1 AND user_id=?2), ?4
-      WHERE NOT EXISTS (SELECT 1 FROM ratings WHERE company_id=?1 AND user_id=?2 AND score=?3)`).bind(c.id, user.id, Number(score), Date.now()),
-    db.prepare('INSERT INTO ratings (company_id, user_id, score, ts) VALUES (?, ?, ?, ?) ON CONFLICT(company_id, user_id) DO UPDATE SET score=excluded.score, ts=excluded.ts')
+      SELECT ?1, ?2, ?3, NULL, ?4
+      WHERE NOT EXISTS (SELECT 1 FROM ratings WHERE company_id=?1 AND user_id=?2)`).bind(c.id, user.id, Number(score), Date.now()),
+    db.prepare('INSERT INTO ratings (company_id, user_id, score, ts) VALUES (?, ?, ?, ?) ON CONFLICT(company_id, user_id) DO NOTHING')
       .bind(c.id, user.id, Number(score), Date.now()),
     recount(db, 'id=?', c.id),
   ]);
@@ -40,8 +40,10 @@ export async function ratingPanel(ctx, c) {
     </div>
     <div class="rate-act">${!user ? html`<a class="btn small" href="/login">${t('rate_login')}</a>`
       : self ? html`<p class="muted">${t('rate_own')}</p>`
-      : html`<p class="muted">${mine ? t('rate_mine') : t('rate_yours')}</p>
-        <form method="post" class="rate-row">${[1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map(n => html`<button name="score" value="${n}" class="${mine === n ? 'on' : ''}">${n}</button>`)}</form>
+      : html`<p class="muted">${mine ? html`${t('rate_mine')}: <b>${mine}</b>` : t('rate_yours')}</p>
+        <form method="post" class="rate-row">${[1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map(n => mine
+          ? html`<button type="button" class="${mine === n ? 'on' : ''}" disabled>${n}</button>`
+          : html`<button name="score" value="${n}" data-q="${t('rate_confirm').replace('{n}', n)}" onclick="return confirm(this.dataset.q)">${n}</button>`)}</form>
         <div class="rate-scale"><span>${t('rate_low')}</span><span>${t('rate_high')}</span></div>`}</div>
   </section>`;
 }
